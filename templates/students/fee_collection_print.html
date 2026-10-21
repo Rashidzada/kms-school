@@ -183,8 +183,7 @@
     <div class="meta-bar">
       <div>Class: <strong>{{ selected_class.name|default:"All Classes" }} {% if selected_section %}(Section: {{ selected_section.name }}){% endif %}</strong></div>
       <div>Session: <strong>{{ active_session.name|default:"2025-2026" }}</strong></div>
-      <div>Enrolled Students: <strong>{{ total_students }}</strong></div>
-      <div>Fee Per Student: <strong>Rs. {{ default_fee }}</strong></div>
+      <div>Enrolled: <strong>{{ total_students }}</strong> (Paying: <strong>{{ paying_count }}</strong>, Free: <strong>{{ exempt_count }}</strong>)</div>
       <div>Target Total: <strong>Rs. {{ total_amount|floatformat:0 }}</strong></div>
     </div>
 
@@ -204,14 +203,26 @@
         </tr>
       </thead>
       <tbody>
-        {% for s in students %}
-        <tr>
+        {% for item in student_items %}
+        <tr {% if item.is_free %}style="background-color: #fafafa;"{% endif %}>
           <td class="text-center fw-bold">{{ forloop.counter }}</td>
-          <td class="text-center font-monospace">{{ s.admission_no }}</td>
-          <td class="fw-bold">{{ s.full_name }}</td>
-          <td>{{ s.father_name|default:"—" }}</td>
-          <td class="text-center">{{ s.current_class.name|default:"" }} {% if s.section %}- {{ s.section.name }}{% endif %}</td>
-          <td class="text-center fw-bold">Rs. {{ default_fee }}</td>
+          <td class="text-center font-monospace">{{ item.student.admission_no }}</td>
+          <td class="fw-bold">{{ item.student.full_name }}</td>
+          <td>{{ item.student.father_name|default:"—" }}</td>
+          <td class="text-center">{{ item.student.current_class.name|default:"" }} {% if item.student.current_section %}- {{ item.student.current_section.name }}{% endif %}</td>
+          <td class="text-center fw-bold">
+            {% if item.fee > 0 %}
+              Rs. {{ item.fee|floatformat:0 }}
+            {% else %}
+              {% if zero_display == '0' %}
+                Rs. 0
+              {% elif zero_display == 'Blank' %}
+                
+              {% else %}
+                —
+              {% endif %}
+            {% endif %}
+          </td>
           <td class="text-center"></td>
           <td class="text-center"></td>
           <td class="text-center" style="color: #94a3b8; font-size: 0.7rem;">_________________</td>

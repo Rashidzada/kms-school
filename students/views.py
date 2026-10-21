@@ -2274,21 +2274,26 @@ def student_fee_collection_list(request):
     - Filter by Class, Section, Academic Session
     - Customizable Fee Name (e.g. Examination Fee, Paper Money, Sports Fund)
     - Default Fee Amount (e.g. Rs. 500)
+    - Customizable individual student fees (support 0, blank/exempt, custom amount)
     - Clean columns: S#, Roll/Adm No, Student Name, Father Name, Class & Section, Fee Amount, Paid, Balance, Date & Signature
     - 1-Click Print Layout (Office Printer Ready) & Excel Export
     """
     active_session = AcademicSession.objects.filter(is_active=True).first() or AcademicSession.objects.first()
     school_setting = SchoolSetting.objects.first()
 
-    class_id = request.GET.get("class_id", "").strip()
-    section_id = request.GET.get("section_id", "").strip()
-    fee_title = request.GET.get("fee_title", "Examination Fee Collection").strip()
+    params = request.POST if request.method == "POST" else request.GET
+
+    class_id = params.get("class_id", "").strip()
+    section_id = params.get("section_id", "").strip()
+    fee_title = params.get("fee_title", "Examination Fee Collection").strip()
     if not fee_title:
         fee_title = "Examination Fee Collection"
     try:
-        default_fee = Decimal(request.GET.get("fee_amount", "500").strip() or "500")
+        default_fee = Decimal(params.get("fee_amount", "500").strip() or "500")
     except Exception:
         default_fee = Decimal("500")
+
+    zero_display = params.get("zero_display", "—").strip()
 
     classes = ClassLevel.objects.all()
     sections = Section.objects.all()
@@ -2310,9 +2315,56 @@ def student_fee_collection_list(request):
 
     students = list(students.order_by("admission_no"))
     total_students = len(students)
-    total_amount = total_students * default_fee
 
-    is_print = request.GET.get("print") == "1"
+    student_items = []
+    total_amount = Decimal("0.00")
+    paying_count = 0
+    exempt_count = 0
+
+    for s in students:
+        field_name = f"student_fee_{s.id}"
+        if field_name in params:
+            raw_val = params.get(field_name, "").strip()
+            if raw_val == "":
+                fee_val = Decimal("0.00")
+                is_zero = True
+                raw_is_blank = True
+            else:
+                try:
+                    fee_val = max(Decimal("0.00"), Decimal(raw_val))
+                    is_zero = (fee_val == Decimal("0.00"))
+                    raw_is_blank = False
+                except Exception:
+                    fee_val = default_fee
+                    is_zero = False
+                    raw_is_blank = False
+        else:
+            # On initial load: exempt students (is_fee_free) default to 0 / free
+            if s.is_fee_free:
+                fee_val = Decimal("0.00")
+                is_zero = True
+                raw_is_blank = False
+            else:
+                fee_val = default_fee
+                is_zero = (fee_val == Decimal("0.00"))
+                raw_is_blank = False
+
+        if fee_val > Decimal("0.00"):
+            total_amount += fee_val
+            paying_count += 1
+        else:
+            exempt_count += 1
+
+        student_items.append({
+            "student": s,
+            "fee": fee_val,
+            "fee_raw": "" if raw_is_blank else (f"{fee_val:0.0f}" if fee_val == int(fee_val) else f"{fee_val:0.2f}"),
+            "is_zero": is_zero,
+            "is_blank": raw_is_blank,
+            "is_free": is_zero or raw_is_blank,
+        })
+
+    is_print = request.GET.get("print") == "1" or params.get("is_print") == "1"
 
     context = {
         "classes": classes,
@@ -2320,12 +2372,16 @@ def student_fee_collection_list(request):
         "selected_class": selected_class,
         "selected_section": selected_section,
         "students": students,
+        "student_items": student_items,
         "active_session": active_session,
         "school_setting": school_setting,
         "fee_title": fee_title,
         "default_fee": default_fee,
         "total_students": total_students,
         "total_amount": total_amount,
+        "paying_count": paying_count,
+        "exempt_count": exempt_count,
+        "zero_display": zero_display,
         "is_print": is_print,
     }
 
@@ -2338,6 +2394,7 @@ def student_fee_collection_list(request):
 def export_student_fee_collection_excel(request):
     """
     Exports clean, styled Excel workbook for Exam Fee or Student Fee Collection.
+    Supports individual customized fees per student and blank/zero for exempt students.
     """
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -2346,13 +2403,17 @@ def export_student_fee_collection_excel(request):
     active_session = AcademicSession.objects.filter(is_active=True).first() or AcademicSession.objects.first()
     school_setting = SchoolSetting.objects.first()
 
-    class_id = request.GET.get("class_id", "").strip()
-    section_id = request.GET.get("section_id", "").strip()
-    fee_title = request.GET.get("fee_title", "Examination Fee Collection").strip() or "Examination Fee Collection"
+    params = request.POST if request.method == "POST" else request.GET
+
+    class_id = params.get("class_id", "").strip()
+    section_id = params.get("section_id", "").strip()
+    fee_title = params.get("fee_title", "Examination Fee Collection").strip() or "Examination Fee Collection"
     try:
-        default_fee = Decimal(request.GET.get("fee_amount", "500").strip() or "500")
+        default_fee = Decimal(params.get("fee_amount", "500").strip() or "500")
     except Exception:
         default_fee = Decimal("500")
+
+    zero_display = params.get("zero_display", "—").strip()
 
     students = Student.objects.filter(status="Active")
     selected_class = None
@@ -2407,10 +2468,49 @@ def export_student_fee_collection_excel(request):
         cell.border = thin_border
 
     current_row = 5
+    total_custom_amount = Decimal("0.00")
+    paying_count = 0
+    exempt_count = 0
+
     for idx, s in enumerate(students, start=1):
         ws.row_dimensions[current_row].height = 20
-        cls_sec = f"{s.current_class.name if s.current_class else ''} - {s.section.name if s.section else ''}".strip(" -")
-        vals = [idx, s.admission_no, s.full_name, s.father_name, cls_sec, float(default_fee), "", "", "", ""]
+        cls_sec = f"{s.current_class.name if s.current_class else ''} - {s.current_section.name if s.current_section else ''}".strip(" -")
+
+        field_name = f"student_fee_{s.id}"
+        if field_name in params:
+            raw_val = params.get(field_name, "").strip()
+            if raw_val == "":
+                fee_val = Decimal("0.00")
+                is_blank = True
+            else:
+                try:
+                    fee_val = max(Decimal("0.00"), Decimal(raw_val))
+                    is_blank = False
+                except Exception:
+                    fee_val = default_fee
+                    is_blank = False
+        else:
+            if s.is_fee_free:
+                fee_val = Decimal("0.00")
+                is_blank = False
+            else:
+                fee_val = default_fee
+                is_blank = False
+
+        if fee_val > 0:
+            total_custom_amount += fee_val
+            paying_count += 1
+            fee_cell_val = float(fee_val)
+        else:
+            exempt_count += 1
+            if zero_display == "0":
+                fee_cell_val = 0
+            elif zero_display == "Blank":
+                fee_cell_val = ""
+            else:
+                fee_cell_val = "—"
+
+        vals = [idx, s.admission_no, s.full_name, s.father_name, cls_sec, fee_cell_val, "", "", "", ""]
         for c_idx, val in enumerate(vals, start=1):
             cell = ws.cell(row=current_row, column=c_idx, value=val)
             cell.font = Font(name="Calibri", size=10)
@@ -2425,11 +2525,11 @@ def export_student_fee_collection_excel(request):
 
     # Total Row
     ws.merge_cells(f"A{current_row}:E{current_row}")
-    tot_cell = ws.cell(row=current_row, column=1, value=f"TOTAL ENROLLED STUDENTS: {len(students)}")
+    tot_cell = ws.cell(row=current_row, column=1, value=f"TOTAL ENROLLED STUDENTS: {len(students)} (Paying: {paying_count}, Exempt: {exempt_count})")
     tot_cell.font = Font(name="Calibri", size=11, bold=True)
     tot_cell.alignment = Alignment(horizontal="right", vertical="center")
     
-    tot_fee = ws.cell(row=current_row, column=6, value=float(len(students) * default_fee))
+    tot_fee = ws.cell(row=current_row, column=6, value=float(total_custom_amount))
     tot_fee.font = Font(name="Calibri", size=11, bold=True, color="1E3A8A")
     tot_fee.alignment = Alignment(horizontal="center", vertical="center")
 

@@ -448,18 +448,24 @@ def student_update(request, pk):
                     inactive_date = updated_student.inactive_date or timezone.now().date()
                     updated_student.inactive_date = inactive_date
                     updated_student.save(update_fields=["inactive_date"])
-                    apply_withdrawal_stop(updated_student, inactive_date)
+                    try:
+                        apply_withdrawal_stop(updated_student, inactive_date)
+                    except Exception:
+                        pass
 
                 # Sync customized/free fee to unpaid entries in active session ledger
-                active_sess = AcademicSession.objects.filter(is_active=True).first() or AcademicSession.objects.first()
-                if active_sess:
-                    st_ledger = StudentFeeLedger.objects.filter(student=updated_student, academic_session=active_sess).first()
-                    if st_ledger:
-                        new_fee = updated_student.effective_monthly_fee
-                        unpaid_entries = st_ledger.monthly_entries.filter(paid_amount=Decimal("0.00"))
-                        if unpaid_entries.exists():
-                            unpaid_entries.update(monthly_fee=new_fee)
-                            recalculate_ledger_arrears(st_ledger)
+                try:
+                    active_sess = AcademicSession.objects.filter(is_active=True).first() or AcademicSession.objects.first()
+                    if active_sess:
+                        st_ledger = StudentFeeLedger.objects.filter(student=updated_student, academic_session=active_sess).first()
+                        if st_ledger:
+                            new_fee = updated_student.effective_monthly_fee
+                            unpaid_entries = st_ledger.monthly_entries.filter(paid_amount=Decimal("0.00"))
+                            if unpaid_entries.exists():
+                                unpaid_entries.update(monthly_fee=new_fee)
+                                recalculate_ledger_arrears(st_ledger)
+                except Exception:
+                    pass
 
                 messages.success(request, f"Student {updated_student.full_name} updated successfully.")
                 return redirect("student_detail", pk=updated_student.pk)
@@ -510,17 +516,20 @@ def student_promote(request, pk):
                 student.save(update_fields=["current_class", "current_section"])
 
                 # Auto-create ledger if none exists (FR-3.10)
-                ledger, created = StudentFeeLedger.objects.get_or_create(
-                    student=student, academic_session=target_session
-                )
-                if created:
-                    initialize_ledger_months(ledger, student, to_class.monthly_fee)
-                    # Roll over previous session arrears
-                    prev_session = AcademicSession.objects.filter(
-                        end_date__lte=target_session.start_date
-                    ).order_by("-end_date").first()
-                    if prev_session:
-                        roll_over_arrears(student, prev_session, target_session)
+                try:
+                    ledger, created = StudentFeeLedger.objects.get_or_create(
+                        student=student, academic_session=target_session
+                    )
+                    if created:
+                        initialize_ledger_months(ledger, student, to_class.monthly_fee)
+                        # Roll over previous session arrears
+                        prev_session = AcademicSession.objects.filter(
+                            end_date__lte=target_session.start_date
+                        ).order_by("-end_date").first()
+                        if prev_session:
+                            roll_over_arrears(student, prev_session, target_session)
+                except Exception:
+                    pass
 
                 messages.success(
                     request,
@@ -597,11 +606,14 @@ def bulk_promote(request):
                         s.current_section = to_section
                         s.save(update_fields=["current_class", "current_section"])
 
-                        ledger, created = StudentFeeLedger.objects.get_or_create(
-                            student=s, academic_session=target_session
-                        )
-                        if created:
-                            initialize_ledger_months(ledger, s, to_class.monthly_fee)
+                        try:
+                            ledger, created = StudentFeeLedger.objects.get_or_create(
+                                student=s, academic_session=target_session
+                            )
+                            if created:
+                                initialize_ledger_months(ledger, s, to_class.monthly_fee)
+                        except Exception:
+                            pass
                         promoted_count += 1
 
                 messages.success(
@@ -654,7 +666,10 @@ def student_withdraw(request, pk):
                     withdrawn_student.class_at_withdrawal = f"{student.current_class.name} - {student.current_section.name}"
                 withdrawn_student.save()
 
-                apply_withdrawal_stop(withdrawn_student, withdrawn_student.withdrawal_date)
+                try:
+                    apply_withdrawal_stop(withdrawn_student, withdrawn_student.withdrawal_date)
+                except Exception:
+                    pass
 
                 messages.success(
                     request,

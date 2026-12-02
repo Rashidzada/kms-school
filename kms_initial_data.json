@@ -3,7 +3,7 @@
   "model": "auth.user",
   "fields": {
     "password": "pbkdf2_sha256$1500000$oroRGKfesmnyoiyPb3z3Vx$tjgTa2VgIBu82nh/OFeR3GBDIfhK30LjqDEXMh7eTms=",
-    "last_login": "2026-11-06T02:06:16.826Z",
+    "last_login": "2026-12-02T08:30:38.201Z",
     "is_superuser": true,
     "username": "admin",
     "first_name": "Dr. Farman",
@@ -51,9 +51,9 @@
     "default_backup_email": "",
     "backup_send_sql": true,
     "backup_send_excel": true,
-    "last_auto_backup_at": "2026-11-04T11:36:13.361Z",
+    "last_auto_backup_at": "2026-12-02T08:03:55.228Z",
     "last_auto_backup_status": "Saved Locally & Safe Drive",
-    "last_auto_backup_message": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261104_1635.sql, KMS_Full_Master_Backup_20261104_1635.xlsx).",
+    "last_auto_backup_message": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261202_1302.sql, KMS_Full_Master_Backup_20261202_1302.xlsx).",
     "safe_backup_folder": "D:\\School_Backups",
     "auto_backup_mode": "background",
     "auto_backup_preferred_time": "14:00:00",
@@ -538,6 +538,76 @@
     "excel_filename": "KMS_Full_Master_Backup_20261104_1635.xlsx",
     "details": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261104_1635.sql, KMS_Full_Master_Backup_20261104_1635.xlsx).",
     "created_at": "2026-11-04T11:36:13.690Z"
+  }
+},
+{
+  "model": "school.backuphistorylog",
+  "pk": 54,
+  "fields": {
+    "backup_type": "Auto Daily Email Backup",
+    "status": "Saved Locally",
+    "sender_email": "",
+    "recipient_emails": "",
+    "sql_filename": "KMS_Full_PostgreSQL_Backup_20261106_2007.sql",
+    "excel_filename": "KMS_Full_Master_Backup_20261106_2007.xlsx",
+    "details": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261106_2007.sql, KMS_Full_Master_Backup_20261106_2007.xlsx).",
+    "created_at": "2026-11-06T15:08:48.382Z"
+  }
+},
+{
+  "model": "school.backuphistorylog",
+  "pk": 55,
+  "fields": {
+    "backup_type": "Auto Daily Email Backup",
+    "status": "Saved Locally",
+    "sender_email": "",
+    "recipient_emails": "",
+    "sql_filename": "KMS_Full_PostgreSQL_Backup_20261110_0828.sql",
+    "excel_filename": "KMS_Full_Master_Backup_20261110_0828.xlsx",
+    "details": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261110_0828.sql, KMS_Full_Master_Backup_20261110_0828.xlsx).",
+    "created_at": "2026-11-10T03:29:25.292Z"
+  }
+},
+{
+  "model": "school.backuphistorylog",
+  "pk": 56,
+  "fields": {
+    "backup_type": "Auto Daily Email Backup",
+    "status": "Saved Locally",
+    "sender_email": "",
+    "recipient_emails": "",
+    "sql_filename": "KMS_Full_PostgreSQL_Backup_20261118_1523.sql",
+    "excel_filename": "KMS_Full_Master_Backup_20261118_1523.xlsx",
+    "details": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261118_1523.sql, KMS_Full_Master_Backup_20261118_1523.xlsx).",
+    "created_at": "2026-11-18T10:24:15.219Z"
+  }
+},
+{
+  "model": "school.backuphistorylog",
+  "pk": 57,
+  "fields": {
+    "backup_type": "Auto Daily Email Backup",
+    "status": "Saved Locally",
+    "sender_email": "",
+    "recipient_emails": "",
+    "sql_filename": "KMS_Full_PostgreSQL_Backup_20261202_1250.sql",
+    "excel_filename": "KMS_Full_Master_Backup_20261202_1250.xlsx",
+    "details": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261202_1250.sql, KMS_Full_Master_Backup_20261202_1250.xlsx).",
+    "created_at": "2026-12-02T07:53:19.447Z"
+  }
+},
+{
+  "model": "school.backuphistorylog",
+  "pk": 58,
+  "fields": {
+    "backup_type": "Auto Daily Email Backup",
+    "status": "Saved Locally",
+    "sender_email": "",
+    "recipient_emails": "",
+    "sql_filename": "KMS_Full_PostgreSQL_Backup_20261202_1302.sql",
+    "excel_filename": "KMS_Full_Master_Backup_20261202_1302.xlsx",
+    "details": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261202_1302.sql, KMS_Full_Master_Backup_20261202_1302.xlsx).",
+    "created_at": "2026-12-02T08:03:55.596Z"
   }
 },
 {
@@ -18794,7 +18864,7 @@
   "fields": {
     "student": 752,
     "academic_session": 2,
-    "created_at": "2026-09-20T12:56:50.000Z"
+    "created_at": "2026-09-20T12:56:50Z"
   }
 },
 {
@@ -141147,7 +141217,7 @@
     "obtained_marks": "48.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-24T08:12:42.000Z"
+    "updated_at": "2026-09-24T08:12:42Z"
   }
 },
 {
@@ -151512,7 +151582,7 @@
     "obtained_marks": "36.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-25T06:23:18.000Z"
+    "updated_at": "2026-09-25T06:23:18Z"
   }
 },
 {
@@ -156433,6 +156503,246 @@
     "is_absent": false,
     "remarks": "",
     "updated_at": "2026-09-28T04:27:24.746Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 1,
+  "fields": {
+    "exam": 3,
+    "class_level": 8,
+    "subject": 1,
+    "exam_date": "2026-12-05",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:01:38.178Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 2,
+  "fields": {
+    "exam": 3,
+    "class_level": 8,
+    "subject": 2,
+    "exam_date": "2026-12-08",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:01:38.192Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 3,
+  "fields": {
+    "exam": 3,
+    "class_level": 8,
+    "subject": 3,
+    "exam_date": "2026-12-10",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:01:38.197Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 4,
+  "fields": {
+    "exam": 3,
+    "class_level": 8,
+    "subject": 11,
+    "exam_date": "2026-12-17",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:01:38.207Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 5,
+  "fields": {
+    "exam": 3,
+    "class_level": 8,
+    "subject": 5,
+    "exam_date": "2026-12-18",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:01:38.212Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 6,
+  "fields": {
+    "exam": 3,
+    "class_level": 8,
+    "subject": 4,
+    "exam_date": "2026-12-25",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:01:38.224Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 7,
+  "fields": {
+    "exam": 3,
+    "class_level": 8,
+    "subject": 18,
+    "exam_date": "2026-12-25",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:01:38.229Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 8,
+  "fields": {
+    "exam": 3,
+    "class_level": 8,
+    "subject": 15,
+    "exam_date": "2026-12-31",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:01:38.240Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 9,
+  "fields": {
+    "exam": 3,
+    "class_level": 1,
+    "subject": 1,
+    "exam_date": "2026-12-04",
+    "exam_time": "09:00AM - 12PM",
+    "updated_at": "2026-12-02T08:09:46.925Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 10,
+  "fields": {
+    "exam": 3,
+    "class_level": 1,
+    "subject": 2,
+    "exam_date": "2026-12-07",
+    "exam_time": "09:00AM - 12PM",
+    "updated_at": "2026-12-02T08:09:46.934Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 11,
+  "fields": {
+    "exam": 3,
+    "class_level": 1,
+    "subject": 3,
+    "exam_date": "2026-12-11",
+    "exam_time": "09:00AM - 12PM",
+    "updated_at": "2026-12-02T08:09:46.944Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 12,
+  "fields": {
+    "exam": 3,
+    "class_level": 1,
+    "subject": 15,
+    "exam_date": "2026-12-03",
+    "exam_time": "09:00AM - 12PM",
+    "updated_at": "2026-12-02T08:09:46.949Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 13,
+  "fields": {
+    "exam": 3,
+    "class_level": 7,
+    "subject": 1,
+    "exam_date": "2026-12-02",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:13:22.764Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 14,
+  "fields": {
+    "exam": 3,
+    "class_level": 7,
+    "subject": 2,
+    "exam_date": "2026-12-03",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:13:22.776Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 15,
+  "fields": {
+    "exam": 3,
+    "class_level": 7,
+    "subject": 3,
+    "exam_date": "2026-12-04",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:13:22.786Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 16,
+  "fields": {
+    "exam": 3,
+    "class_level": 7,
+    "subject": 11,
+    "exam_date": "2026-12-05",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:13:22.792Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 17,
+  "fields": {
+    "exam": 3,
+    "class_level": 7,
+    "subject": 5,
+    "exam_date": "2026-12-07",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:13:22.798Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 18,
+  "fields": {
+    "exam": 3,
+    "class_level": 7,
+    "subject": 4,
+    "exam_date": "2026-12-09",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:13:22.808Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 19,
+  "fields": {
+    "exam": 3,
+    "class_level": 7,
+    "subject": 18,
+    "exam_date": "2026-12-10",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:13:22.813Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 20,
+  "fields": {
+    "exam": 3,
+    "class_level": 7,
+    "subject": 15,
+    "exam_date": "2026-12-18",
+    "exam_time": "",
+    "updated_at": "2026-12-02T08:13:22.823Z"
   }
 }
 ]

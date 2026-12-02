@@ -68,7 +68,12 @@
           </h5>
           <span class="text-muted small">Total Subjects: {{ class_subjects|length }}</span>
         </div>
-        <div>
+        <div class="d-flex gap-2">
+          {% if class_subjects %}
+          <button type="submit" form="subjectManageOrderForm" class="btn btn-primary fw-bold btn-sm shadow-sm">
+            <i class="fas fa-save me-1"></i> Save Order &amp; Changes
+          </button>
+          {% endif %}
           <button type="button" class="btn btn-success fw-bold btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#assignSubjectModal">
             <i class="fas fa-plus-circle me-1"></i> Add Subject to this Class
           </button>
@@ -76,59 +81,76 @@
       </div>
 
       <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th style="width: 50px;">Order</th>
-                <th>Subject Name</th>
-                <th>Result Code</th>
-                <th class="text-center">Total (Max) Marks</th>
-                <th class="text-center">Passing Marks</th>
-                <th class="text-center">Result Header Preview</th>
-                <th class="text-end" style="width: 120px;">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for cs in class_subjects %}
-              <tr>
-                <td class="fw-bold text-muted">{{ cs.order }}</td>
-                <td class="fw-bold text-dark">
-                  <i class="fas fa-book text-secondary me-2"></i> {{ cs.subject.name }}
-                </td>
-                <td><span class="badge bg-secondary">{{ cs.subject.short_name }}</span></td>
-                <td class="text-center">
-                  <span class="badge bg-primary fs-6 px-3">{{ cs.total_marks|floatformat:0 }}</span>
-                </td>
-                <td class="text-center">
-                  <span class="badge bg-warning text-dark fs-6 px-2">{{ cs.passing_marks|floatformat:0 }}</span>
-                </td>
-                <td class="text-center">
-                  <code class="fw-bold text-primary">{{ cs.header_label }}</code>
-                </td>
-                <td class="text-end">
-                  <form method="post" class="d-inline">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="remove_class_subject">
-                    <input type="hidden" name="class_subject_id" value="{{ cs.id }}">
-                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Remove {{ cs.subject.name }} from {{ selected_class.name }}?');" title="Remove Subject">
-                      <i class="fas fa-trash-alt"></i> Remove
+        <form method="post" id="subjectManageOrderForm">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save_class_subjects_order">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th style="width: 145px;" class="text-center">Order / Move</th>
+                  <th style="min-width: 210px;">Subject Name</th>
+                  <th>Result Code</th>
+                  <th class="text-center" style="width: 120px;">Total Marks</th>
+                  <th class="text-center" style="width: 120px;">Passing Marks</th>
+                  <th class="text-end" style="width: 100px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="subjectManageTableBody">
+                {% for cs in class_subjects %}
+                <tr class="js-reorder-row">
+                  <td class="text-center text-nowrap">
+                    <div class="d-inline-flex align-items-center gap-1">
+                      <span class="ds-drag-handle" title="Drag up or down"><i class="fas fa-grip-vertical"></i></span>
+                      <span class="fw-bold text-muted js-row-sn" style="min-width: 18px;">{{ forloop.counter }}</span>
+                      <div class="btn-group btn-group-sm" role="group" aria-label="Reorder subject">
+                        <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-top" title="Move to Top"><i class="fas fa-angle-double-up"></i></button>
+                        <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-up" title="Move Up"><i class="fas fa-angle-up"></i></button>
+                        <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-down" title="Move Down"><i class="fas fa-angle-down"></i></button>
+                        <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-bottom" title="Move to Bottom"><i class="fas fa-angle-double-down"></i></button>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <select name="row_subject_id" class="form-select form-select-sm fw-bold text-dark js-subject-select">
+                      {% for sub in subjects %}
+                      <option value="{{ sub.id }}" data-code="{{ sub.short_name }}" {% if sub.id == cs.subject.id %}selected{% endif %}>
+                        {{ sub.name }} ({{ sub.short_name }})
+                      </option>
+                      {% endfor %}
+                    </select>
+                  </td>
+                  <td><span class="badge bg-secondary js-sub-code">{{ cs.subject.short_name }}</span></td>
+                  <td class="text-center">
+                    <input type="number" name="row_total_marks" value="{{ cs.total_marks|floatformat:0 }}" min="1" step="1" class="form-control form-control-sm text-center fw-bold text-primary js-marks-input">
+                  </td>
+                  <td class="text-center">
+                    <input type="number" name="row_passing_marks" value="{{ cs.passing_marks|floatformat:0 }}" min="1" step="1" class="form-control form-control-sm text-center fw-bold">
+                  </td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-outline-danger btn-sm js-remove-cs-btn" data-cs-id="{{ cs.id }}" data-sub-name="{{ cs.subject.name }}" title="Remove Subject">
+                      <i class="fas fa-trash-alt"></i>
                     </button>
-                  </form>
-                </td>
-              </tr>
-              {% empty %}
-              <tr>
-                <td colspan="7" class="text-center py-5 text-muted">
-                  <i class="fas fa-book-open fa-3x mb-3 opacity-50 d-block"></i>
-                  <h5>No subjects configured yet for {{ selected_class.name }}</h5>
-                  <p class="small mb-3">Click <strong>"Load Standard Subjects"</strong> on the left or <strong>"Add Subject to this Class"</strong> above to assign subjects.</p>
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="6" class="text-center py-5 text-muted">
+                    <i class="fas fa-book-open fa-3x mb-3 opacity-50 d-block"></i>
+                    <h5>No subjects configured yet for {{ selected_class.name }}</h5>
+                    <p class="small mb-3">Click <strong>"Load Standard Subjects"</strong> on the left or <strong>"Add Subject to this Class"</strong> above to assign subjects.</p>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </form>
+        <form method="post" id="removeClassSubjectForm" class="d-none">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="remove_class_subject">
+          <input type="hidden" name="class_subject_id" id="removeClassSubjectIdInput">
+        </form>
       </div>
       <div class="card-footer bg-light d-flex justify-content-between align-items-center py-3">
         <span class="text-muted small">
@@ -242,4 +264,39 @@
     </div>
   </div>
 </div>
+
+{% include 'exams/_subject_table_reorder_js.html' %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  var tbody = document.getElementById("subjectManageTableBody");
+  function syncCodes() {
+    if (!tbody) return;
+    tbody.querySelectorAll("tr.js-reorder-row").forEach(function(row) {
+      var sel = row.querySelector(".js-subject-select");
+      var badge = row.querySelector(".js-sub-code");
+      if (sel && badge && sel.selectedOptions.length > 0) {
+        badge.textContent = sel.selectedOptions[0].dataset.code || "";
+      }
+    });
+  }
+
+  window.initSubjectTableReorder({
+    tbodySelector: "#subjectManageTableBody",
+    onChanged: syncCodes
+  });
+
+  var removeForm = document.getElementById("removeClassSubjectForm");
+  var removeInput = document.getElementById("removeClassSubjectIdInput");
+  document.querySelectorAll(".js-remove-cs-btn").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      var subName = btn.dataset.subName || "this subject";
+      if (!confirm("Remove " + subName + " from {{ selected_class.name|escapejs }}?")) return;
+      if (removeForm && removeInput) {
+        removeInput.value = btn.dataset.csId;
+        removeForm.submit();
+      }
+    });
+  });
+});
+</script>
 {% endblock %}

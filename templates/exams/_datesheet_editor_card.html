@@ -1,7 +1,7 @@
 {% comment %}
   Reusable Class Date Sheet & Exam Days Editor Card (.no-print).
-  Updates ExamDateSheet for (selected_exam, datesheet_class), automatically applying
-  the updated dates & days to all students in the same class.
+  Updates ExamDateSheet for (selected_exam, datesheet_class) as well as
+  subject swaps, marks, and row sequence for all students in the same class.
 {% endcomment %}
 {% if selected_exam and datesheet_class %}
 <div class="card shadow-sm border-primary border-opacity-50 mb-4 no-print" id="datesheetEditorCard">
@@ -52,11 +52,11 @@
         <input type="hidden" name="class_id" value="{{ class_id|default:'' }}">
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
 
-        <!-- Quick Auto-Fill Toolbar -->
+        <!-- Quick Auto-Fill & Row Controls Toolbar -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
           <div class="d-flex flex-wrap align-items-center gap-2">
-            <span class="small fw-bold text-secondary"><i class="fas fa-magic text-primary me-1"></i> Quick Auto-Fill from Start Date:</span>
-            <input type="date" id="dsAutoStartDate" class="form-control form-control-sm" style="width: 150px;"
+            <span class="small fw-bold text-secondary"><i class="fas fa-magic text-primary me-1"></i> Auto-Fill from:</span>
+            <input type="date" id="dsAutoStartDate" class="form-control form-control-sm" style="width: 145px;"
               value="{% if selected_exam.start_date %}{{ selected_exam.start_date|date:'Y-m-d' }}{% endif %}">
             <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" id="dsAutoFillBtn">
               <i class="fas fa-forward me-1"></i> Fill Consecutive Days (Skip Sun)
@@ -64,8 +64,14 @@
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dsClearAllBtn">
               <i class="fas fa-eraser me-1"></i> Clear Dates
             </button>
+            {% if all_subjects %}
+            <button type="button" class="btn btn-sm btn-outline-success fw-semibold" id="dsAddRowBtn">
+              <i class="fas fa-plus me-1"></i> Add Subject
+            </button>
+            {% endif %}
           </div>
           <div class="small text-muted">
+            <i class="fas fa-arrows-alt-v text-primary me-1"></i> Drag <code class="text-dark">⋮⋮</code> or use arrows to reorder &bull;
             Exam: <strong class="text-dark">{{ selected_exam.name }}</strong>
           </div>
         </div>
@@ -74,26 +80,45 @@
           <table class="table table-sm table-bordered align-middle mb-2">
             <thead class="table-light">
               <tr>
-                <th style="width: 45px;" class="text-center">S#</th>
-                <th>Paper / Subject</th>
-                <th style="width: 90px;" class="text-center">Max Marks</th>
-                <th style="width: 175px;">Exam Date</th>
-                <th style="width: 130px;" class="text-center">Exam Day</th>
-                <th style="width: 195px;">Timing (Optional)</th>
+                <th style="width: 145px;" class="text-center">Order / S#</th>
+                <th style="min-width: 210px;">Paper / Subject</th>
+                <th style="width: 85px;" class="text-center">Max Marks</th>
+                <th style="width: 165px;">Exam Date</th>
+                <th style="width: 115px;" class="text-center">Exam Day</th>
+                <th style="width: 175px;">Timing (Optional)</th>
+                <th style="width: 38px;" class="text-center"></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody id="datesheetTableBody">
               {% for row in datesheet_editor_rows %}
-              <tr>
-                <td class="text-center text-muted fw-semibold">{{ forloop.counter }}</td>
-                <td class="fw-bold text-dark">
-                  {{ row.subject.name }}
-                  <span class="text-muted fw-normal small">({{ row.subject.short_name }})</span>
+              <tr class="js-reorder-row">
+                <td class="text-center text-nowrap">
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <span class="ds-drag-handle" title="Drag up or down"><i class="fas fa-grip-vertical"></i></span>
+                    <span class="fw-bold text-muted js-row-sn" style="min-width: 18px;">{{ forloop.counter }}</span>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Reorder row">
+                      <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-top" title="Move to Top"><i class="fas fa-angle-double-up"></i></button>
+                      <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-up" title="Move Up"><i class="fas fa-angle-up"></i></button>
+                      <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-down" title="Move Down"><i class="fas fa-angle-down"></i></button>
+                      <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-bottom" title="Move to Bottom"><i class="fas fa-angle-double-down"></i></button>
+                    </div>
+                  </div>
                 </td>
-                <td class="text-center">{{ row.total_marks|floatformat:0 }}</td>
+                <td>
+                  <select name="row_subject_id" class="form-select form-select-sm fw-bold text-dark js-subject-select">
+                    {% for sub in all_subjects %}
+                    <option value="{{ sub.id }}" {% if sub.id == row.subject.id %}selected{% endif %}>
+                      {{ sub.name }} ({{ sub.short_name }})
+                    </option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  <input type="number" name="row_total_marks" value="{{ row.total_marks|floatformat:0 }}" min="1" step="1" class="form-control form-control-sm text-center fw-semibold js-marks-input">
+                </td>
                 <td>
                   <input type="date"
-                    name="exam_date_{{ row.subject.id }}"
+                    name="row_exam_date"
                     value="{{ row.exam_date_iso }}"
                     class="form-control form-control-sm ds-date-input">
                 </td>
@@ -104,10 +129,15 @@
                 </td>
                 <td>
                   <input type="text"
-                    name="exam_time_{{ row.subject.id }}"
+                    name="row_exam_time"
                     value="{{ row.exam_time }}"
                     class="form-control form-control-sm ds-time-input"
                     placeholder="e.g. 09:00 AM - 12:00 PM">
+                </td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-sm btn-outline-danger ds-move-btn js-remove-row" title="Remove subject from {{ datesheet_class.name }}">
+                    <i class="fas fa-times"></i>
+                  </button>
                 </td>
               </tr>
               {% endfor %}
@@ -167,17 +197,61 @@
           </div>
         </div>
       </form>
+
+      <!-- Hidden template row for "+ Add Subject" -->
+      <template id="dsNewRowTemplate">
+        <tr class="js-reorder-row">
+          <td class="text-center text-nowrap">
+            <div class="d-inline-flex align-items-center gap-1">
+              <span class="ds-drag-handle" title="Drag up or down"><i class="fas fa-grip-vertical"></i></span>
+              <span class="fw-bold text-muted js-row-sn" style="min-width: 18px;">1</span>
+              <div class="btn-group btn-group-sm" role="group" aria-label="Reorder row">
+                <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-top" title="Move to Top"><i class="fas fa-angle-double-up"></i></button>
+                <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-up" title="Move Up"><i class="fas fa-angle-up"></i></button>
+                <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-down" title="Move Down"><i class="fas fa-angle-down"></i></button>
+                <button type="button" class="btn btn-outline-secondary ds-move-btn js-move-bottom" title="Move to Bottom"><i class="fas fa-angle-double-down"></i></button>
+              </div>
+            </div>
+          </td>
+          <td>
+            <select name="row_subject_id" class="form-select form-select-sm fw-bold text-dark js-subject-select">
+              {% for sub in all_subjects %}
+              <option value="{{ sub.id }}">{{ sub.name }} ({{ sub.short_name }})</option>
+              {% endfor %}
+            </select>
+          </td>
+          <td>
+            <input type="number" name="row_total_marks" value="100" min="1" step="1" class="form-control form-control-sm text-center fw-semibold js-marks-input">
+          </td>
+          <td>
+            <input type="date" name="row_exam_date" value="" class="form-control form-control-sm ds-date-input">
+          </td>
+          <td class="text-center">
+            <span class="badge ds-day-badge bg-light text-muted border">—</span>
+          </td>
+          <td>
+            <input type="text" name="row_exam_time" value="" class="form-control form-control-sm ds-time-input" placeholder="e.g. 09:00 AM - 12:00 PM">
+          </td>
+          <td class="text-center">
+            <button type="button" class="btn btn-sm btn-outline-danger ds-move-btn js-remove-row" title="Remove subject">
+              <i class="fas fa-times"></i>
+            </button>
+          </td>
+        </tr>
+      </template>
+
       {% else %}
       <div class="alert alert-warning mb-0 py-2 small">
         <i class="fas fa-exclamation-triangle me-1"></i>
         No subjects are configured for <strong>{{ datesheet_class.name }}</strong> yet.
-        <a href="{% url 'subject_manage' %}" class="fw-bold">Configure Class Subjects</a> first.
+        <a href="{% url 'subject_manage' %}?class_id={{ datesheet_class.id }}" class="fw-bold">Configure Class Subjects</a> first.
       </div>
       {% endif %}
     </div>
   </div>
 </div>
 
+{% include 'exams/_subject_table_reorder_js.html' %}
 <script>
 (function() {
   var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -222,32 +296,69 @@
 
   document.addEventListener("DOMContentLoaded", function() {
     var dsForm = document.getElementById("datesheetSaveForm");
+    var tbody = document.getElementById("datesheetTableBody");
     var isDirty = false;
-    var dateInputs = document.querySelectorAll("#datesheetSaveForm .ds-date-input");
-    var timeInputs = document.querySelectorAll("#datesheetSaveForm .ds-time-input");
 
-    dateInputs.forEach(function(inp) {
+    function bindDateInput(inp) {
       inp.addEventListener("change", function() {
         isDirty = true;
         updateDayBadge(inp);
       });
-    });
-    timeInputs.forEach(function(inp) {
+    }
+
+    function bindMarksOrTimeInput(inp) {
       inp.addEventListener("input", function() {
         isDirty = true;
       });
+    }
+
+    if (tbody) {
+      tbody.querySelectorAll(".ds-date-input").forEach(bindDateInput);
+      tbody.querySelectorAll(".ds-time-input, .js-marks-input").forEach(bindMarksOrTimeInput);
+    }
+
+    var reorderCtrl = window.initSubjectTableReorder({
+      tbodySelector: "#datesheetTableBody",
+      onChanged: function() {
+        isDirty = true;
+      }
     });
+
+    var addRowBtn = document.getElementById("dsAddRowBtn");
+    var rowTpl = document.getElementById("dsNewRowTemplate");
+    if (addRowBtn && rowTpl && tbody && reorderCtrl) {
+      addRowBtn.addEventListener("click", function() {
+        var usedIds = new Set(
+          Array.prototype.map.call(tbody.querySelectorAll(".js-subject-select"), function(s) { return s.value; })
+        );
+        var frag = rowTpl.content.cloneNode(true);
+        var newRow = frag.querySelector("tr");
+        var sel = newRow.querySelector(".js-subject-select");
+        if (sel) {
+          var unusedOpt = Array.prototype.find.call(sel.options, function(opt) { return !usedIds.has(opt.value); });
+          if (unusedOpt) sel.value = unusedOpt.value;
+        }
+        tbody.appendChild(newRow);
+        var dtInp = newRow.querySelector(".ds-date-input");
+        if (dtInp) bindDateInput(dtInp);
+        newRow.querySelectorAll(".ds-time-input, .js-marks-input").forEach(bindMarksOrTimeInput);
+        reorderCtrl.bindRow(newRow);
+        reorderCtrl.refreshSerials();
+        reorderCtrl.flashRow(newRow);
+        isDirty = true;
+      });
+    }
 
     var autoBtn = document.getElementById("dsAutoFillBtn");
     var startInput = document.getElementById("dsAutoStartDate");
-    if (autoBtn && startInput) {
+    if (autoBtn && startInput && tbody) {
       autoBtn.addEventListener("click", function() {
+        var dateInputs = tbody.querySelectorAll(".ds-date-input");
         var baseIso = startInput.value;
         if (!baseIso && dateInputs.length > 0 && dateInputs[0].value) {
           baseIso = dateInputs[0].value;
         }
         var current = parseLocalDate(baseIso) || new Date();
-        // Ensure start date is not a Sunday
         if (current.getDay() === 0) {
           current.setDate(current.getDate() + 1);
         }
@@ -268,20 +379,20 @@
     }
 
     var clearBtn = document.getElementById("dsClearAllBtn");
-    if (clearBtn) {
+    if (clearBtn && tbody) {
       clearBtn.addEventListener("click", function() {
-        dateInputs.forEach(function(inp) {
+        tbody.querySelectorAll(".ds-date-input").forEach(function(inp) {
           inp.value = "";
           updateDayBadge(inp);
         });
-        timeInputs.forEach(function(t) {
+        tbody.querySelectorAll(".ds-time-input").forEach(function(t) {
           t.value = "";
         });
         isDirty = true;
       });
     }
 
-    // If dates were edited and user clicks Print directly, auto-save first before opening print tab
+    // If dates/subjects/order were edited and user clicks Print directly, auto-save first
     document.querySelectorAll(".js-ds-print-link").forEach(function(link) {
       link.addEventListener("click", function(e) {
         if (!isDirty || !dsForm) return;

@@ -169,3 +169,49 @@ class ExamDateSheetRollSlipTests(TestCase):
         r_all = self.client.get(reverse("print_exam_datesheet"), {"exam_id": self.exam.id, "mode": "all_classes"})
         self.assertEqual(r_all.status_code, 200)
         self.assertContains(r_all, "page-break-after-sheet")
+
+    def test_reorder_swap_and_replace_subjects_from_datesheet_and_subject_manage(self):
+        sub_math = Subject.objects.create(name="Mathematics", code="Maths", order=3)
+
+        # Reorder Urdu above English, replace Urdu's marks, and add Math at bottom via save_exam_datesheet
+        resp = self.client.post(
+            reverse("save_exam_datesheet"),
+            {
+                "exam_id": self.exam.id,
+                "ds_class_id": self.class1.id,
+                "class_id": str(self.class1.id),
+                "row_subject_id": [str(self.sub_urdu.id), str(self.sub_eng.id), str(sub_math.id)],
+                "row_total_marks": ["75", "50", "100"],
+                "row_exam_date": ["2026-12-10", "2026-12-11", "2026-12-12"],
+                "row_exam_time": ["", "", ""],
+            },
+            follow=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        ordered = list(
+            ClassSubject.objects.filter(class_level=self.class1).order_by("order").values_list("subject_id", "order", "total_marks")
+        )
+        self.assertEqual(ordered[0][0], self.sub_urdu.id)
+        self.assertEqual(ordered[0][1], 1)
+        self.assertEqual(float(ordered[0][2]), 75.0)
+        self.assertEqual(ordered[1][0], self.sub_eng.id)
+        self.assertEqual(ordered[1][1], 2)
+        self.assertEqual(ordered[2][0], sub_math.id)
+        self.assertEqual(ordered[2][1], 3)
+
+        # Reorder via subject_manage (move Math to top)
+        sm_resp = self.client.post(
+            f"{reverse('subject_manage')}?class_id={self.class1.id}",
+            {
+                "action": "save_class_subjects_order",
+                "row_subject_id": [str(sub_math.id), str(self.sub_eng.id), str(self.sub_urdu.id)],
+                "row_total_marks": ["100", "50", "75"],
+                "row_passing_marks": ["33", "17", "25"],
+            },
+            follow=True,
+        )
+        self.assertEqual(sm_resp.status_code, 200)
+        reordered = list(
+            ClassSubject.objects.filter(class_level=self.class1).order_by("order").values_list("subject_id", flat=True)
+        )
+        self.assertEqual(reordered, [sub_math.id, self.sub_eng.id, self.sub_urdu.id])

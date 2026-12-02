@@ -1,0 +1,208 @@
+<style>
+  .js-reorder-row {
+    transition: background-color 0.35s ease, transform 0.15s ease;
+  }
+  .js-reorder-row.is-dragging {
+    opacity: 0.45;
+    background-color: #e0f2fe !important;
+  }
+  .js-reorder-row.drag-over-top {
+    box-shadow: inset 0 3px 0 0 #0d6efd;
+  }
+  .js-reorder-row.drag-over-bottom {
+    box-shadow: inset 0 -3px 0 0 #0d6efd;
+  }
+  .js-reorder-row.row-flash {
+    background-color: #dbeafe !important;
+  }
+  .ds-drag-handle {
+    cursor: grab;
+    color: #64748b;
+    padding: 2px 5px;
+    border-radius: 4px;
+    user-select: none;
+  }
+  .ds-drag-handle:hover {
+    color: #0d6efd;
+    background-color: #e2e8f0;
+  }
+  .ds-drag-handle:active {
+    cursor: grabbing;
+  }
+  .ds-move-btn {
+    padding: 1px 5px !important;
+    font-size: 0.72rem !important;
+    line-height: 1.2 !important;
+  }
+</style>
+<script>
+window.initSubjectTableReorder = function(options) {
+  var tbody = document.querySelector(options.tbodySelector);
+  if (!tbody) return;
+  var onChanged = options.onChanged || function() {};
+  var draggedRow = null;
+
+  function flashRow(row) {
+    if (!row) return;
+    row.classList.remove("row-flash");
+    void row.offsetWidth;
+    row.classList.add("row-flash");
+    setTimeout(function() { row.classList.remove("row-flash"); }, 650);
+  }
+
+  function refreshSerials() {
+    var rows = Array.prototype.slice.call(tbody.querySelectorAll("tr.js-reorder-row"));
+    rows.forEach(function(row, idx) {
+      var snEl = row.querySelector(".js-row-sn");
+      if (snEl) snEl.textContent = idx + 1;
+      var topBtn = row.querySelector(".js-move-top");
+      var upBtn = row.querySelector(".js-move-up");
+      var downBtn = row.querySelector(".js-move-down");
+      var botBtn = row.querySelector(".js-move-bottom");
+      if (topBtn) topBtn.disabled = (idx === 0);
+      if (upBtn) upBtn.disabled = (idx === 0);
+      if (downBtn) downBtn.disabled = (idx === rows.length - 1);
+      if (botBtn) botBtn.disabled = (idx === rows.length - 1);
+    });
+  }
+
+  function moveRow(row, direction) {
+    if (!row) return;
+    if (direction === "top") {
+      if (tbody.firstElementChild !== row) tbody.insertBefore(row, tbody.firstElementChild);
+    } else if (direction === "bottom") {
+      if (tbody.lastElementChild !== row) tbody.appendChild(row);
+    } else if (direction === "up") {
+      var prev = row.previousElementSibling;
+      if (prev) tbody.insertBefore(row, prev);
+    } else if (direction === "down") {
+      var next = row.nextElementSibling;
+      if (next) tbody.insertBefore(next, row);
+    }
+    refreshSerials();
+    flashRow(row);
+    onChanged();
+  }
+
+  function clearDropMarkers() {
+    tbody.querySelectorAll("tr.js-reorder-row").forEach(function(r) {
+      r.classList.remove("drag-over-top", "drag-over-bottom");
+    });
+  }
+
+  function bindRow(row) {
+    var handle = row.querySelector(".ds-drag-handle");
+    if (handle) {
+      handle.addEventListener("pointerdown", function() { row.draggable = true; });
+      handle.addEventListener("pointerup", function() { row.draggable = false; });
+    }
+
+    row.addEventListener("dragstart", function(e) {
+      draggedRow = row;
+      row.classList.add("is-dragging");
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", "");
+      }
+    });
+
+    row.addEventListener("dragend", function() {
+      row.draggable = false;
+      row.classList.remove("is-dragging");
+      clearDropMarkers();
+      draggedRow = null;
+    });
+
+    row.addEventListener("dragover", function(e) {
+      if (!draggedRow || draggedRow === row) return;
+      e.preventDefault();
+      var rect = row.getBoundingClientRect();
+      var isTopHalf = (e.clientY - rect.top) < (rect.height / 2);
+      clearDropMarkers();
+      row.classList.add(isTopHalf ? "drag-over-top" : "drag-over-bottom");
+    });
+
+    row.addEventListener("drop", function(e) {
+      if (!draggedRow || draggedRow === row) return;
+      e.preventDefault();
+      var rect = row.getBoundingClientRect();
+      var isTopHalf = (e.clientY - rect.top) < (rect.height / 2);
+      if (isTopHalf) {
+        tbody.insertBefore(draggedRow, row);
+      } else {
+        tbody.insertBefore(draggedRow, row.nextSibling);
+      }
+      clearDropMarkers();
+      refreshSerials();
+      flashRow(draggedRow);
+      onChanged();
+    });
+
+    var actions = [
+      [".js-move-top", "top"],
+      [".js-move-up", "up"],
+      [".js-move-down", "down"],
+      [".js-move-bottom", "bottom"]
+    ];
+    actions.forEach(function(pair) {
+      var btn = row.querySelector(pair[0]);
+      if (btn) {
+        btn.addEventListener("click", function() { moveRow(row, pair[1]); });
+      }
+    });
+
+    var sel = row.querySelector(".js-subject-select");
+    if (sel) {
+      sel.dataset.prevSub = sel.value;
+      sel.addEventListener("change", function() {
+        var newVal = sel.value;
+        var prevVal = sel.dataset.prevSub;
+        var allSelects = Array.prototype.slice.call(tbody.querySelectorAll(".js-subject-select"));
+        var duplicateSel = allSelects.find(function(other) {
+          return other !== sel && other.value === newVal && newVal !== "";
+        });
+        if (duplicateSel && prevVal) {
+          // Smoothly swap the two subjects in place
+          duplicateSel.value = prevVal;
+          duplicateSel.dataset.prevSub = prevVal;
+          var thisMarks = row.querySelector(".js-marks-input");
+          var otherRow = duplicateSel.closest("tr");
+          var otherMarks = otherRow ? otherRow.querySelector(".js-marks-input") : null;
+          if (thisMarks && otherMarks) {
+            var tmp = thisMarks.value;
+            thisMarks.value = otherMarks.value;
+            otherMarks.value = tmp;
+          }
+          flashRow(otherRow);
+        }
+        sel.dataset.prevSub = newVal;
+        flashRow(row);
+        onChanged();
+      });
+    }
+
+    var rmBtn = row.querySelector(".js-remove-row");
+    if (rmBtn) {
+      rmBtn.addEventListener("click", function() {
+        var rows = tbody.querySelectorAll("tr.js-reorder-row");
+        if (rows.length <= 1) {
+          alert("At least one subject row must remain in the class list.");
+          return;
+        }
+        row.remove();
+        refreshSerials();
+        onChanged();
+      });
+    }
+  }
+
+  tbody.querySelectorAll("tr.js-reorder-row").forEach(bindRow);
+  refreshSerials();
+
+  return {
+    bindRow: bindRow,
+    refreshSerials: refreshSerials,
+    flashRow: flashRow
+  };
+};
+</script>

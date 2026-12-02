@@ -1,6 +1,6 @@
 -- =============================================================================
 -- KOHISAR MODEL SCHOOL & COLLEGE (KMS) - FULL POSTGRESQL DATABASE BACKUP (.SQL)
--- Generated At: 2026-12-02 13:42:36
+-- Generated At: 2026-12-02 15:14:03
 -- Includes: Students, Teachers, Classes, Sections, Exams, Marks, Fee Ledgers,
 --           Fee Payment Receipts, Salary Bills, Loans, Attendance & Expenses
 -- =============================================================================
@@ -5936,9 +5936,9 @@ INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order",
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (134, 75.0, 25.0, 7, 18, 7);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (135, 75.0, 25.0, 8, 18, 8);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (136, 50.0, 17.0, 9, 18, 9);
-INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (137, 100.0, 33.0, 1, 1, 1);
+INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (137, 100.0, 33.0, 3, 1, 1);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (138, 100.0, 33.0, 2, 1, 2);
-INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (139, 100.0, 33.0, 3, 1, 3);
+INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (139, 100.0, 33.0, 1, 1, 3);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (143, 100.0, 33.0, 1, 2, 1);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (144, 100.0, 33.0, 2, 2, 2);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (145, 100.0, 33.0, 3, 2, 3);
@@ -5951,7 +5951,7 @@ INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order",
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (163, 100.0, 33.0, 5, 8, 5);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (164, 100.0, 33.0, 5, 7, 5);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (165, 100.0, 33.0, 7, 7, 18);
-INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (166, 50.0, 17.0, 8, 7, 15);
+INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (166, 50.0, 17.0, 1, 7, 15);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (167, 100.0, 33.0, 7, 6, 18);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (168, 50.0, 17.0, 8, 6, 15);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (169, 100.0, 33.0, 5, 5, 17);
@@ -5977,7 +5977,7 @@ INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order",
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (189, 50.0, 15.0, 2, 9, 2);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (190, 50.0, 17.0, 1, 8, 1);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (192, 50.0, 17.0, 2, 8, 2);
-INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (193, 50.0, 17.0, 1, 7, 1);
+INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (193, 50.0, 17.0, 8, 7, 1);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (194, 50.0, 17.0, 2, 7, 2);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (195, 50.0, 17.0, 1, 6, 1);
 INSERT INTO "exams_classsubject" ("id", "total_marks", "passing_marks", "order", "class_level_id", "subject_id") VALUES (196, 50.0, 17.0, 2, 6, 2);
@@ -8626,18 +8626,18 @@ INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at",
 INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (6, '2026-12-25', '', '2026-12-02T08:01:38.224069+00:00', 8, 3, 4);
 INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (7, '2026-12-25', '', '2026-12-02T08:01:38.229961+00:00', 8, 3, 18);
 INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (8, '2026-12-31', '', '2026-12-02T08:01:38.240999+00:00', 8, 3, 15);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (9, '2026-12-04', '09:00AM - 12PM', '2026-12-02T08:09:46.925016+00:00', 1, 3, 1);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (10, '2026-12-07', '09:00AM - 12PM', '2026-12-02T08:09:46.934430+00:00', 1, 3, 2);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (11, '2026-12-11', '09:00AM - 12PM', '2026-12-02T08:09:46.944283+00:00', 1, 3, 3);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (12, '2026-12-03', '09:00AM - 12PM', '2026-12-02T08:09:46.949742+00:00', 1, 3, 15);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (13, '2026-12-02', '', '2026-12-02T08:13:22.764794+00:00', 7, 3, 1);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (14, '2026-12-03', '', '2026-12-02T08:13:22.776039+00:00', 7, 3, 2);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (15, '2026-12-04', '', '2026-12-02T08:13:22.786182+00:00', 7, 3, 3);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (16, '2026-12-05', '', '2026-12-02T08:13:22.792913+00:00', 7, 3, 11);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (17, '2026-12-07', '', '2026-12-02T08:13:22.798030+00:00', 7, 3, 5);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (18, '2026-12-09', '', '2026-12-02T08:13:22.808947+00:00', 7, 3, 4);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (19, '2026-12-10', '', '2026-12-02T08:13:22.813417+00:00', 7, 3, 18);
-INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (20, '2026-12-18', '', '2026-12-02T08:13:22.823984+00:00', 7, 3, 15);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (9, '2026-12-04', '09:00AM - 12PM', '2026-12-02T10:10:43.503491+00:00', 1, 3, 1);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (10, '2026-12-07', '09:00AM - 12PM', '2026-12-02T10:10:43.498056+00:00', 1, 3, 2);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (11, '2026-12-02', '09:00AM - 12PM', '2026-12-02T10:10:43.486737+00:00', 1, 3, 3);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (12, '2026-12-03', '09:00AM - 12PM', '2026-12-02T10:10:43.513453+00:00', 1, 3, 15);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (13, '2026-12-18', '', '2026-12-02T10:07:12.871546+00:00', 7, 3, 1);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (14, '2026-12-03', '', '2026-12-02T10:07:12.821906+00:00', 7, 3, 2);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (15, '2026-12-18', '', '2026-12-02T10:07:12.832602+00:00', 7, 3, 3);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (16, '2026-12-05', '', '2026-12-02T10:07:12.837855+00:00', 7, 3, 11);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (17, '2026-12-07', '', '2026-12-02T10:07:12.849310+00:00', 7, 3, 5);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (18, '2026-12-09', '', '2026-12-02T10:07:12.855077+00:00', 7, 3, 4);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (19, '2026-12-10', '', '2026-12-02T10:07:12.866285+00:00', 7, 3, 18);
+INSERT INTO "exams_examdatesheet" ("id", "exam_date", "exam_time", "updated_at", "class_level_id", "exam_id", "subject_id") VALUES (20, '2026-12-02', '', '2026-12-02T10:07:12.808781+00:00', 7, 3, 15);
 
 -- Table: school_timetableperiod (9 records)
 INSERT INTO "school_timetableperiod" ("id", "period_number", "name", "start_time", "end_time", "is_break", "order") VALUES (1, 1, '01', '08:00 AM', '08:45 AM', FALSE, 1);

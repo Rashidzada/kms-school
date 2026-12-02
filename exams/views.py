@@ -194,6 +194,65 @@ def subject_manage(request):
                 messages.success(request, f"Standard curriculum subjects configured for {selected_class.name} successfully.")
                 return redirect(f"{request.path}?class_id={selected_class.id}")
 
+        # 5. Save reordered / edited subjects & marks for this class
+        elif action == "save_class_subjects_order":
+            if selected_class:
+                row_sub_ids = request.POST.getlist("row_subject_id")
+                row_total_marks = request.POST.getlist("row_total_marks")
+                row_passing_marks = request.POST.getlist("row_passing_marks")
+
+                existing_cs = {
+                    cs.subject_id: cs
+                    for cs in ClassSubject.objects.filter(class_level=selected_class)
+                }
+                valid_subs = {
+                    s.id: s
+                    for s in Subject.objects.filter(
+                        id__in=[int(x) for x in row_sub_ids if x.isdigit()]
+                    )
+                }
+
+                seen_subs = set()
+                ordered_items = []
+                for idx, sid_str in enumerate(row_sub_ids):
+                    if not sid_str.isdigit():
+                        continue
+                    sid = int(sid_str)
+                    if sid not in valid_subs or sid in seen_subs:
+                        continue
+                    seen_subs.add(sid)
+                    try:
+                        t_marks = Decimal(row_total_marks[idx]) if idx < len(row_total_marks) and row_total_marks[idx] else Decimal("100")
+                    except Exception:
+                        t_marks = Decimal("100")
+                    try:
+                        p_marks = Decimal(row_passing_marks[idx]) if idx < len(row_passing_marks) and row_passing_marks[idx] else Decimal("33")
+                    except Exception:
+                        p_marks = Decimal("33")
+                    ordered_items.append((len(ordered_items) + 1, sid, t_marks, p_marks))
+
+                with transaction.atomic():
+                    kept_sids = {item[1] for item in ordered_items}
+                    ClassSubject.objects.filter(class_level=selected_class).exclude(subject_id__in=kept_sids).delete()
+                    for order_num, sid, t_marks, p_marks in ordered_items:
+                        if sid in existing_cs:
+                            cs = existing_cs[sid]
+                            cs.order = order_num
+                            cs.total_marks = t_marks
+                            cs.passing_marks = p_marks
+                            cs.save(update_fields=["order", "total_marks", "passing_marks"])
+                        else:
+                            ClassSubject.objects.create(
+                                class_level=selected_class,
+                                subject_id=sid,
+                                total_marks=t_marks,
+                                passing_marks=p_marks,
+                                order=order_num,
+                            )
+
+                messages.success(request, f"Updated subject sequence and marks for {selected_class.name}.")
+                return redirect(f"{request.path}?class_id={selected_class.id}")
+
     context = {
         "classes": classes,
         "selected_class": selected_class,
@@ -2247,16 +2306,50 @@ def roll_number_slips(request):
         "datesheet_set_count": datesheet_set_count,
         "datesheet_total_count": len(datesheet_editor_rows),
         "class_datesheet_summaries": class_datesheet_summaries,
+        "all_subjects": Subject.objects.filter(is_active=True).order_by("order", "name"),
     }
     return render(request, "exams/roll_number_slips.html", context)
+
+
+def _upsert_datesheet_entry(
+    exam, target_class, subject_id, subject_name, raw_date, raw_time, other_class_subjects_by_sub, apply_all_classes
+):
+    """Creates, updates, or deletes a single ExamDateSheet entry and optionally syncs to other classes."""
+    parsed_date = None
+    if raw_date:
+        try:
+            parsed_date = datetime.strptime(raw_date, "%Y-%m-%d").date()
+        except ValueError:
+            return False, subject_name
+
+    if parsed_date is None and not raw_time:
+        ExamDateSheet.objects.filter(exam=exam, class_level=target_class, subject_id=subject_id).delete()
+        return False, None
+
+    ExamDateSheet.objects.update_or_create(
+        exam=exam,
+        class_level=target_class,
+        subject_id=subject_id,
+        defaults={"exam_date": parsed_date, "exam_time": raw_time},
+    )
+    if apply_all_classes:
+        for other_cid in other_class_subjects_by_sub.get(subject_id, []):
+            ExamDateSheet.objects.update_or_create(
+                exam=exam,
+                class_level_id=other_cid,
+                subject_id=subject_id,
+                defaults={"exam_date": parsed_date, "exam_time": raw_time},
+            )
+    return True, None
 
 
 @login_required
 def save_exam_datesheet(request):
     """
-    Saves or updates the exam Date Sheet (exam_date & optional exam_time) for all
-    subjects of a class in an exam. Once saved, it immediately reflects on every
-    student's Roll Number Slip in that class.
+    Saves or updates the exam Date Sheet (exam_date & optional exam_time),
+    subject swaps/additions, marks, and row sequence for all subjects of a
+    class in an exam. Once saved, it immediately reflects on every student's
+    Roll Number Slip in that class.
     """
     if request.method != "POST":
         return redirect("roll_number_slips")
@@ -2267,64 +2360,115 @@ def save_exam_datesheet(request):
 
     exam = get_object_or_404(Exam, id=exam_id)
     target_class = get_object_or_404(ClassLevel, id=ds_class_id)
-    class_subjects = list(
-        ClassSubject.objects.filter(class_level=target_class).select_related("subject")
-    )
 
     updated_subjects = 0
     invalid_dates = []
+    duplicate_skipped = False
     other_class_subjects_by_sub = {}
     if apply_all_classes:
         for ocs in ClassSubject.objects.exclude(class_level=target_class).select_related("class_level"):
             other_class_subjects_by_sub.setdefault(ocs.subject_id, []).append(ocs.class_level_id)
 
+    row_sub_ids = request.POST.getlist("row_subject_id")
+
     with transaction.atomic():
-        for cs in class_subjects:
-            raw_date = request.POST.get(f"exam_date_{cs.subject_id}", "").strip()
-            raw_time = request.POST.get(f"exam_time_{cs.subject_id}", "").strip()
+        if row_sub_ids:
+            row_marks = request.POST.getlist("row_total_marks")
+            row_dates = request.POST.getlist("row_exam_date")
+            row_times = request.POST.getlist("row_exam_time")
 
-            parsed_date = None
-            if raw_date:
-                try:
-                    parsed_date = datetime.strptime(raw_date, "%Y-%m-%d").date()
-                except ValueError:
-                    invalid_dates.append(cs.subject.name)
-                    continue
-
-            if parsed_date is None and not raw_time:
-                ExamDateSheet.objects.filter(
-                    exam=exam,
-                    class_level=target_class,
-                    subject=cs.subject,
-                ).delete()
-            else:
-                ExamDateSheet.objects.update_or_create(
-                    exam=exam,
-                    class_level=target_class,
-                    subject=cs.subject,
-                    defaults={
-                        "exam_date": parsed_date,
-                        "exam_time": raw_time,
-                    },
+            existing_cs = {
+                cs.subject_id: cs
+                for cs in ClassSubject.objects.filter(class_level=target_class).select_related("subject")
+            }
+            valid_subs = {
+                s.id: s
+                for s in Subject.objects.filter(
+                    id__in=[int(x) for x in row_sub_ids if x.isdigit()]
                 )
-                updated_subjects += 1
+            }
 
-                if apply_all_classes:
-                    for other_cid in other_class_subjects_by_sub.get(cs.subject_id, []):
-                        ExamDateSheet.objects.update_or_create(
-                            exam=exam,
-                            class_level_id=other_cid,
-                            subject=cs.subject,
-                            defaults={
-                                "exam_date": parsed_date,
-                                "exam_time": raw_time,
-                            },
-                        )
+            seen_subs = set()
+            ordered_rows = []
+            for idx, sid_str in enumerate(row_sub_ids):
+                if not sid_str.isdigit():
+                    continue
+                sid = int(sid_str)
+                if sid not in valid_subs:
+                    continue
+                if sid in seen_subs:
+                    duplicate_skipped = True
+                    continue
+                seen_subs.add(sid)
+
+                raw_mark = row_marks[idx].strip() if idx < len(row_marks) else ""
+                default_mark = existing_cs[sid].total_marks if sid in existing_cs else Decimal("100")
+                try:
+                    marks_val = Decimal(raw_mark) if raw_mark else default_mark
+                    if marks_val <= 0:
+                        marks_val = default_mark
+                except Exception:
+                    marks_val = default_mark
+
+                raw_date = row_dates[idx].strip() if idx < len(row_dates) else ""
+                raw_time = row_times[idx].strip() if idx < len(row_times) else ""
+                ordered_rows.append((len(ordered_rows) + 1, sid, marks_val, raw_date, raw_time))
+
+            kept_sids = {r[1] for r in ordered_rows}
+            ClassSubject.objects.filter(class_level=target_class).exclude(subject_id__in=kept_sids).delete()
+            ExamDateSheet.objects.filter(exam=exam, class_level=target_class).exclude(subject_id__in=kept_sids).delete()
+
+            for order_num, sid, marks_val, raw_date, raw_time in ordered_rows:
+                sub_obj = valid_subs[sid]
+                if sid in existing_cs:
+                    cs = existing_cs[sid]
+                    cs.order = order_num
+                    cs.total_marks = marks_val
+                    cs.save(update_fields=["order", "total_marks"])
+                else:
+                    passing_val = (marks_val * Decimal("0.33")).quantize(Decimal("1"))
+                    ClassSubject.objects.create(
+                        class_level=target_class,
+                        subject=sub_obj,
+                        total_marks=marks_val,
+                        passing_marks=passing_val,
+                        order=order_num,
+                    )
+
+                did_update, bad_name = _upsert_datesheet_entry(
+                    exam, target_class, sid, sub_obj.name, raw_date, raw_time,
+                    other_class_subjects_by_sub, apply_all_classes,
+                )
+                if bad_name:
+                    invalid_dates.append(bad_name)
+                elif did_update:
+                    updated_subjects += 1
+        else:
+            # Backward-compatible per-subject keyed form submission
+            class_subjects = list(
+                ClassSubject.objects.filter(class_level=target_class).select_related("subject")
+            )
+            for cs in class_subjects:
+                raw_date = request.POST.get(f"exam_date_{cs.subject_id}", "").strip()
+                raw_time = request.POST.get(f"exam_time_{cs.subject_id}", "").strip()
+                did_update, bad_name = _upsert_datesheet_entry(
+                    exam, target_class, cs.subject_id, cs.subject.name, raw_date, raw_time,
+                    other_class_subjects_by_sub, apply_all_classes,
+                )
+                if bad_name:
+                    invalid_dates.append(bad_name)
+                elif did_update:
+                    updated_subjects += 1
 
     if invalid_dates:
         messages.warning(
             request,
             f"Skipped invalid date format for: {', '.join(invalid_dates)}.",
+        )
+    if duplicate_skipped:
+        messages.info(
+            request,
+            "Duplicate subject rows were merged automatically so each subject appears once per class.",
         )
 
     if apply_all_classes:
@@ -2572,6 +2716,7 @@ def single_student_roll_number_slip(request, student_id, exam_id=None):
         "datesheet_editor_rows": datesheet_editor_rows,
         "datesheet_set_count": sum(1 for r in datesheet_editor_rows if r["exam_date"]),
         "datesheet_total_count": len(datesheet_editor_rows),
+        "all_subjects": Subject.objects.filter(is_active=True).order_by("order", "name"),
     }
     return render(request, "exams/single_roll_number_slip.html", context)
 

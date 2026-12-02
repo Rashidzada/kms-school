@@ -3,7 +3,7 @@
   "model": "auth.user",
   "fields": {
     "password": "pbkdf2_sha256$1500000$oroRGKfesmnyoiyPb3z3Vx$tjgTa2VgIBu82nh/OFeR3GBDIfhK30LjqDEXMh7eTms=",
-    "last_login": "2026-12-02T08:30:38.201Z",
+    "last_login": "2026-12-02T10:05:52.127Z",
     "is_superuser": true,
     "username": "admin",
     "first_name": "Dr. Farman",
@@ -116563,7 +116563,7 @@
     "subject": 1,
     "total_marks": "100.0",
     "passing_marks": "33.0",
-    "order": 1
+    "order": 3
   }
 },
 {
@@ -116585,7 +116585,7 @@
     "subject": 3,
     "total_marks": "100.0",
     "passing_marks": "33.0",
-    "order": 3
+    "order": 1
   }
 },
 {
@@ -116728,7 +116728,7 @@
     "subject": 15,
     "total_marks": "50.0",
     "passing_marks": "17.0",
-    "order": 8
+    "order": 1
   }
 },
 {
@@ -117014,7 +117014,7 @@
     "subject": 1,
     "total_marks": "50.0",
     "passing_marks": "17.0",
-    "order": 1
+    "order": 8
   }
 },
 {
@@ -156610,7 +156610,7 @@
     "subject": 1,
     "exam_date": "2026-12-04",
     "exam_time": "09:00AM - 12PM",
-    "updated_at": "2026-12-02T08:09:46.925Z"
+    "updated_at": "2026-12-02T10:10:43.503Z"
   }
 },
 {
@@ -156622,7 +156622,7 @@
     "subject": 2,
     "exam_date": "2026-12-07",
     "exam_time": "09:00AM - 12PM",
-    "updated_at": "2026-12-02T08:09:46.934Z"
+    "updated_at": "2026-12-02T10:10:43.498Z"
   }
 },
 {
@@ -156632,9 +156632,9 @@
     "exam": 3,
     "class_level": 1,
     "subject": 3,
-    "exam_date": "2026-12-11",
+    "exam_date": "2026-12-02",
     "exam_time": "09:00AM - 12PM",
-    "updated_at": "2026-12-02T08:09:46.944Z"
+    "updated_at": "2026-12-02T10:10:43.486Z"
   }
 },
 {
@@ -156646,7 +156646,7 @@
     "subject": 15,
     "exam_date": "2026-12-03",
     "exam_time": "09:00AM - 12PM",
-    "updated_at": "2026-12-02T08:09:46.949Z"
+    "updated_at": "2026-12-02T10:10:43.513Z"
   }
 },
 {
@@ -156656,9 +156656,9 @@
     "exam": 3,
     "class_level": 7,
     "subject": 1,
-    "exam_date": "2026-12-02",
+    "exam_date": "2026-12-18",
     "exam_time": "",
-    "updated_at": "2026-12-02T08:13:22.764Z"
+    "updated_at": "2026-12-02T10:07:12.871Z"
   }
 },
 {
@@ -156670,7 +156670,7 @@
     "subject": 2,
     "exam_date": "2026-12-03",
     "exam_time": "",
-    "updated_at": "2026-12-02T08:13:22.776Z"
+    "updated_at": "2026-12-02T10:07:12.821Z"
   }
 },
 {
@@ -156680,9 +156680,9 @@
     "exam": 3,
     "class_level": 7,
     "subject": 3,
-    "exam_date": "2026-12-04",
+    "exam_date": "2026-12-18",
     "exam_time": "",
-    "updated_at": "2026-12-02T08:13:22.786Z"
+    "updated_at": "2026-12-02T10:07:12.832Z"
   }
 },
 {
@@ -156694,7 +156694,7 @@
     "subject": 11,
     "exam_date": "2026-12-05",
     "exam_time": "",
-    "updated_at": "2026-12-02T08:13:22.792Z"
+    "updated_at": "2026-12-02T10:07:12.837Z"
   }
 },
 {
@@ -156706,7 +156706,7 @@
     "subject": 5,
     "exam_date": "2026-12-07",
     "exam_time": "",
-    "updated_at": "2026-12-02T08:13:22.798Z"
+    "updated_at": "2026-12-02T10:07:12.849Z"
   }
 },
 {
@@ -156718,7 +156718,7 @@
     "subject": 4,
     "exam_date": "2026-12-09",
     "exam_time": "",
-    "updated_at": "2026-12-02T08:13:22.808Z"
+    "updated_at": "2026-12-02T10:07:12.855Z"
   }
 },
 {
@@ -156730,7 +156730,7 @@
     "subject": 18,
     "exam_date": "2026-12-10",
     "exam_time": "",
-    "updated_at": "2026-12-02T08:13:22.813Z"
+    "updated_at": "2026-12-02T10:07:12.866Z"
   }
 },
 {
@@ -156740,9 +156740,9 @@
     "exam": 3,
     "class_level": 7,
     "subject": 15,
-    "exam_date": "2026-12-18",
+    "exam_date": "2026-12-02",
     "exam_time": "",
-    "updated_at": "2026-12-02T08:13:22.823Z"
+    "updated_at": "2026-12-02T10:07:12.808Z"
   }
 }
 ]

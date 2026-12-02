@@ -1,0 +1,33 @@
+{% load static %}
+<div class="d-flex justify-content-between align-items-center border-bottom border-2 pb-2 mb-2 letterhead-row">
+  <div style="width: 78px;" class="text-center">
+    {% if school_setting.logo %}
+      <img src="{{ school_setting.logo.url }}" alt="School Logo" class="header-logo">
+    {% else %}
+      <img src="{% static 'dist/img/logo.png' %}" alt="School Logo" class="header-logo">
+    {% endif %}
+  </div>
+  <div class="text-center flex-grow-1 px-2">
+    <div class="school-title">{{ school_setting.name|default:"Kohisar Model School & College"|upper }}</div>
+    <div class="school-subtitle">
+      {{ school_setting.address|default:"Qalagay, Tehsil Kabal, District Swat, Khyber Pakhtunkhwa" }}
+      {% if school_setting.contact %} | Contact: {{ school_setting.contact }}{% endif %}
+    </div>
+    <div class="mt-1 d-flex flex-wrap justify-content-center align-items-center gap-2">
+      <span class="badge-wing">{{ sheet_title }}</span>
+      {% if selected_exam %}
+      <span class="small text-dark fw-bold border border-secondary-subtle px-2 py-1 rounded bg-light">
+        {{ selected_exam.name|upper }}{% if selected_exam.session %} — Session {{ selected_exam.session.name }}{% endif %}
+      </span>
+      {% endif %}
+    </div>
+  </div>
+  <div style="width: 145px; text-align: right;" class="small">
+    {% if right_badge_top %}
+      <div class="badge bg-dark text-white px-2 py-1 mb-1">{{ right_badge_top }}</div><br>
+    {% endif %}
+    {% if right_badge_sub %}
+      <span class="text-muted fw-semibold" style="font-size: 0.72rem;">{{ right_badge_sub }}</span>
+    {% endif %}
+  </div>
+</div>

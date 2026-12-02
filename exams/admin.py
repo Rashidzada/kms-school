@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Exam, Subject, ClassSubject, ExamMark
+from .models import Exam, Subject, ClassSubject, ExamMark, ExamDateSheet
 
 
 @admin.register(Exam)
@@ -28,3 +28,10 @@ class ExamMarkAdmin(admin.ModelAdmin):
     list_display = ("student", "exam", "class_level", "subject", "obtained_marks", "total_marks", "is_absent")
     list_filter = ("exam", "class_level", "subject", "is_absent")
     search_fields = ("student__full_name", "student__admission_no", "subject__name")
+
+
+@admin.register(ExamDateSheet)
+class ExamDateSheetAdmin(admin.ModelAdmin):
+    list_display = ("exam", "class_level", "subject", "exam_date", "exam_time", "updated_at")
+    list_filter = ("exam", "class_level", "subject")
+    search_fields = ("exam__name", "class_level__name", "subject__name")

@@ -10,7 +10,9 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
@@ -25,6 +27,7 @@ from .forms import ClassSubjectForm, ExamForm, SubjectForm
 from .models import (
     ClassSubject,
     Exam,
+    ExamDateSheet,
     ExamMark,
     Subject,
     calculate_grade,
@@ -2049,20 +2052,76 @@ def class_marks_reset(request):
 # ROLL NUMBER SLIPS & EXAMINATION ADMIT CARDS GENERATOR
 # ==============================================================================
 
+def _get_exam_datesheet_map(exam, class_ids):
+    """Returns {(class_level_id, subject_id): ExamDateSheet} for the given exam and classes."""
+    if not exam or not class_ids:
+        return {}
+    entries = ExamDateSheet.objects.filter(
+        exam=exam,
+        class_level_id__in=class_ids,
+    ).select_related("subject")
+    return {(e.class_level_id, e.subject_id): e for e in entries}
+
+
+def _build_datesheet_rows(class_subjects, datesheet_map, sort_by_date=False):
+    """
+    Pairs ClassSubject objects with any scheduled ExamDateSheet entry.
+    When sort_by_date=True, scheduled papers are ordered chronologically first.
+    """
+    rows = []
+    for cs in class_subjects:
+        ds = datesheet_map.get((cs.class_level_id, cs.subject_id))
+        exam_date = ds.exam_date if ds else None
+        exam_time = ds.exam_time if ds else ""
+        rows.append({
+            "class_subject": cs,
+            "subject": cs.subject,
+            "total_marks": cs.total_marks,
+            "exam_date": exam_date,
+            "exam_date_iso": exam_date.strftime("%Y-%m-%d") if exam_date else "",
+            "exam_time": exam_time,
+            "day_name": exam_date.strftime("%A") if exam_date else "",
+            "short_day": exam_date.strftime("%a") if exam_date else "",
+            "formatted_date": exam_date.strftime("%d %b %Y (%a)") if exam_date else "",
+        })
+    if sort_by_date:
+        rows.sort(
+            key=lambda r: (
+                r["exam_date"] is None,
+                r["exam_date"] or date.max,
+                r["class_subject"].order,
+                r["subject"].order,
+                r["subject"].name,
+            )
+        )
+    return rows
+
+
+def _get_datesheet_span(rows):
+    """Returns a concise date-range string for scheduled papers, or empty string."""
+    dates = sorted({r["exam_date"] for r in rows if r["exam_date"]})
+    if not dates:
+        return ""
+    if dates[0] == dates[-1]:
+        return dates[0].strftime("%d %b %Y (%a)")
+    return f"{dates[0].strftime('%d %b %Y (%a)')} — {dates[-1].strftime('%d %b %Y (%a)')}"
+
+
 @login_required
 def roll_number_slips(request):
     """
     Examination Roll Number Slips & Admit Cards Generator.
-    Supports single class or Full School (All Classes) batch printing.
-    Includes student bio, candidate photo / affix box, school logo,
-    class subjects date sheet list, exam instructions, and signature lines.
+    Supports single class or Full School (All Classes) batch printing,
+    plus an inline Class Date Sheet editor that updates exam dates & days
+    for all students in the same class.
     """
     school_setting = SchoolSetting.objects.first()
     exams = Exam.objects.all()
-    classes = ClassLevel.objects.all().order_by("id")
+    classes = list(ClassLevel.objects.all().order_by("id"))
 
     exam_id = request.GET.get("exam_id")
     class_id = request.GET.get("class_id", "all")
+    ds_class_id = request.GET.get("ds_class_id")
     section_id = request.GET.get("section_id")
     student_query = request.GET.get("q", "").strip()
     student_id = request.GET.get("student_id")
@@ -2073,6 +2132,14 @@ def roll_number_slips(request):
     selected_class = None
     if not is_all_classes:
         selected_class = ClassLevel.objects.filter(id=class_id).first()
+
+    # Determine which class is active in the top Date Sheet editor
+    if selected_class:
+        datesheet_class = selected_class
+    elif ds_class_id:
+        datesheet_class = ClassLevel.objects.filter(id=ds_class_id).first() or (classes[0] if classes else None)
+    else:
+        datesheet_class = classes[0] if classes else None
 
     sections = Section.objects.filter(class_level=selected_class) if selected_class else []
     selected_section = Section.objects.filter(id=section_id).first() if section_id else None
@@ -2097,26 +2164,69 @@ def roll_number_slips(request):
 
     students = list(students_qs)
 
-    # Pre-fetch ClassSubjects for relevant classes
-    class_ids = set(s.current_class_id for s in students if s.current_class_id)
-    all_class_subjects = ClassSubject.objects.filter(class_level_id__in=class_ids).select_related("subject").order_by("order", "subject__order")
+    # Pre-fetch ClassSubjects & ExamDateSheets for relevant classes (plus datesheet_class)
+    class_ids = {s.current_class_id for s in students if s.current_class_id}
+    if datesheet_class:
+        class_ids.add(datesheet_class.id)
+
+    all_class_subjects = ClassSubject.objects.filter(
+        class_level_id__in=class_ids
+    ).select_related("subject").order_by("order", "subject__order", "subject__name")
 
     class_subjects_map = {}
     for cs in all_class_subjects:
-        if cs.class_level_id not in class_subjects_map:
-            class_subjects_map[cs.class_level_id] = []
-        class_subjects_map[cs.class_level_id].append(cs)
+        class_subjects_map.setdefault(cs.class_level_id, []).append(cs)
+
+    datesheet_map = _get_exam_datesheet_map(selected_exam, class_ids)
+
+    class_slip_rows_map = {}
+    class_datesheet_span_map = {}
+    for cid, c_subs in class_subjects_map.items():
+        rows = _build_datesheet_rows(c_subs, datesheet_map, sort_by_date=True)
+        class_slip_rows_map[cid] = rows
+        class_datesheet_span_map[cid] = _get_datesheet_span(rows)
+
+    # Date Sheet editor rows (kept in curriculum order so inputs stay stable while editing)
+    datesheet_editor_rows = []
+    if datesheet_class:
+        ds_subs = class_subjects_map.get(datesheet_class.id, [])
+        datesheet_editor_rows = _build_datesheet_rows(ds_subs, datesheet_map, sort_by_date=False)
+    datesheet_set_count = sum(1 for r in datesheet_editor_rows if r["exam_date"])
+
+    # Per-class Date Sheet completion summary for quick class switcher
+    from django.db.models import Count
+    subj_counts = dict(
+        ClassSubject.objects.values("class_level_id")
+        .annotate(cnt=Count("id"))
+        .values_list("class_level_id", "cnt")
+    )
+    ds_counts = {}
+    if selected_exam:
+        ds_counts = dict(
+            ExamDateSheet.objects.filter(exam=selected_exam, exam_date__isnull=False)
+            .values("class_level_id")
+            .annotate(cnt=Count("id"))
+            .values_list("class_level_id", "cnt")
+        )
+    class_datesheet_summaries = [
+        {
+            "class_level": c,
+            "total_subjects": subj_counts.get(c.id, 0),
+            "scheduled_count": ds_counts.get(c.id, 0),
+        }
+        for c in classes
+    ]
 
     # Build slip records
     slip_records = []
-    for idx, s in enumerate(students, start=1):
-        c_subs = class_subjects_map.get(s.current_class_id, [])
+    for s in students:
         slip_records.append({
             "roll_no": s.admission_no,
             "student": s,
             "class_level": s.current_class,
             "section": s.current_section,
-            "subjects": c_subs,
+            "subjects": class_slip_rows_map.get(s.current_class_id, []),
+            "datesheet_span": class_datesheet_span_map.get(s.current_class_id, ""),
         })
 
     context = {
@@ -2132,15 +2242,291 @@ def roll_number_slips(request):
         "student_query": student_query,
         "slip_records": slip_records,
         "total_slips": len(slip_records),
+        "datesheet_class": datesheet_class,
+        "datesheet_editor_rows": datesheet_editor_rows,
+        "datesheet_set_count": datesheet_set_count,
+        "datesheet_total_count": len(datesheet_editor_rows),
+        "class_datesheet_summaries": class_datesheet_summaries,
     }
     return render(request, "exams/roll_number_slips.html", context)
+
+
+@login_required
+def save_exam_datesheet(request):
+    """
+    Saves or updates the exam Date Sheet (exam_date & optional exam_time) for all
+    subjects of a class in an exam. Once saved, it immediately reflects on every
+    student's Roll Number Slip in that class.
+    """
+    if request.method != "POST":
+        return redirect("roll_number_slips")
+
+    exam_id = request.POST.get("exam_id")
+    ds_class_id = request.POST.get("ds_class_id")
+    apply_all_classes = request.POST.get("apply_all_classes") == "1"
+
+    exam = get_object_or_404(Exam, id=exam_id)
+    target_class = get_object_or_404(ClassLevel, id=ds_class_id)
+    class_subjects = list(
+        ClassSubject.objects.filter(class_level=target_class).select_related("subject")
+    )
+
+    updated_subjects = 0
+    invalid_dates = []
+    other_class_subjects_by_sub = {}
+    if apply_all_classes:
+        for ocs in ClassSubject.objects.exclude(class_level=target_class).select_related("class_level"):
+            other_class_subjects_by_sub.setdefault(ocs.subject_id, []).append(ocs.class_level_id)
+
+    with transaction.atomic():
+        for cs in class_subjects:
+            raw_date = request.POST.get(f"exam_date_{cs.subject_id}", "").strip()
+            raw_time = request.POST.get(f"exam_time_{cs.subject_id}", "").strip()
+
+            parsed_date = None
+            if raw_date:
+                try:
+                    parsed_date = datetime.strptime(raw_date, "%Y-%m-%d").date()
+                except ValueError:
+                    invalid_dates.append(cs.subject.name)
+                    continue
+
+            if parsed_date is None and not raw_time:
+                ExamDateSheet.objects.filter(
+                    exam=exam,
+                    class_level=target_class,
+                    subject=cs.subject,
+                ).delete()
+            else:
+                ExamDateSheet.objects.update_or_create(
+                    exam=exam,
+                    class_level=target_class,
+                    subject=cs.subject,
+                    defaults={
+                        "exam_date": parsed_date,
+                        "exam_time": raw_time,
+                    },
+                )
+                updated_subjects += 1
+
+                if apply_all_classes:
+                    for other_cid in other_class_subjects_by_sub.get(cs.subject_id, []):
+                        ExamDateSheet.objects.update_or_create(
+                            exam=exam,
+                            class_level_id=other_cid,
+                            subject=cs.subject,
+                            defaults={
+                                "exam_date": parsed_date,
+                                "exam_time": raw_time,
+                            },
+                        )
+
+    if invalid_dates:
+        messages.warning(
+            request,
+            f"Skipped invalid date format for: {', '.join(invalid_dates)}.",
+        )
+
+    if apply_all_classes:
+        messages.success(
+            request,
+            f"Date Sheet saved for {target_class.name} ({updated_subjects} paper(s)) and matching subjects synced across all classes for {exam.name}.",
+        )
+    else:
+        messages.success(
+            request,
+            f"Date Sheet updated for {target_class.name} ({updated_subjects} paper(s) scheduled) — now shown on all {target_class.name} Roll Number Slips.",
+        )
+
+    next_url = request.POST.get("next", "").strip()
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+
+    query_parts = [f"exam_id={exam.id}"]
+    class_id_param = request.POST.get("class_id", "").strip()
+    if class_id_param:
+        query_parts.append(f"class_id={class_id_param}")
+    query_parts.append(f"ds_class_id={target_class.id}")
+    return redirect(f"{reverse('roll_number_slips')}?{'&'.join(query_parts)}")
+
+
+def _order_classes_logically(classes):
+    """Orders classes naturally from Nursery / Prep up through 2nd Year."""
+    order_weights = {
+        "Nursery": 1, "Nur": 1, "Prep": 2, "K.G": 2, "KG": 2,
+        "Class 1": 3, "1st": 3, "Class 2": 4, "2nd": 4,
+        "Class 3": 5, "3rd": 5, "Class 4": 6, "4th": 6,
+        "Class 5": 7, "5th": 7, "Class 6": 8, "6th": 8,
+        "Class 7": 9, "7th": 9, "Class 8": 10, "8th": 10,
+        "Class 9": 11, "9th": 11, "Class 10": 12, "10th": 12,
+        "1st Year Pre-Medical": 13, "1st Year Pre-Engineering": 14, "ICS 1st Year": 15, "1st Year": 16,
+        "2nd Year Pre-Medical": 17, "2nd Year Pre-Engineering": 18, "ICS 2nd Year": 19, "2nd Year": 20,
+    }
+    return sorted(classes, key=lambda c: (order_weights.get(c.name, 99), c.id))
+
+
+@login_required
+def print_exam_datesheet(request):
+    """
+    A4 Landscape 1-Page Printable Official Examination Date Sheet (Time Table).
+    Supports:
+      - mode=class: Single class 1-page A4 landscape Date Sheet with school logo & signatures
+      - mode=all_classes: Separate 1-page A4 landscape Date Sheet for every class
+      - mode=school: Full School / Wing Master Date Sheet matrix on 1 A4 landscape page
+    """
+    school_setting = SchoolSetting.objects.first()
+    exams = Exam.objects.select_related("session").all()
+    exam_id = request.GET.get("exam_id")
+    selected_exam = (
+        Exam.objects.select_related("session").filter(id=exam_id).first()
+        if exam_id
+        else exams.filter(is_active=True).first() or exams.first()
+    )
+
+    all_classes = _order_classes_logically(list(ClassLevel.objects.all()))
+    class_id = request.GET.get("class_id")
+    mode = request.GET.get("mode", "").strip().lower()
+    wing = request.GET.get("wing", "all").strip().lower()
+
+    if not mode:
+        mode = "class" if class_id and class_id != "all" else "school"
+
+    selected_class = None
+    if mode == "class":
+        if class_id and class_id != "all":
+            selected_class = ClassLevel.objects.filter(id=class_id).first()
+        if not selected_class and all_classes:
+            selected_class = all_classes[0]
+
+    # Filter classes by wing for school/all_classes modes
+    if wing == "primary":
+        wing_classes = [c for c in all_classes if c.level in ("Prep", "KG", "Primary")]
+        wing_title = "Primary Wing Date Sheet (Nursery – Class 5)"
+        theme_class = "theme-pink"
+    elif wing == "middle_high":
+        wing_classes = [c for c in all_classes if c.level in ("Middle", "High", "Higher Secondary")]
+        wing_title = "Middle, High & College Date Sheet (Class 6 – 2nd Year)"
+        theme_class = "theme-green"
+    else:
+        wing_classes = all_classes
+        wing_title = "Full School Master Examination Date Sheet"
+        theme_class = "theme-default"
+
+    if mode == "class" and selected_class:
+        target_classes = [selected_class]
+        if selected_class.level in ("Prep", "KG", "Primary"):
+            theme_class = "theme-pink"
+        elif selected_class.level in ("Middle", "High", "Higher Secondary"):
+            theme_class = "theme-green"
+    else:
+        target_classes = wing_classes
+
+    target_cids = [c.id for c in target_classes]
+    all_class_subjects = ClassSubject.objects.filter(
+        class_level_id__in=target_cids
+    ).select_related("subject").order_by("order", "subject__order", "subject__name")
+
+    cs_by_class = {}
+    for cs in all_class_subjects:
+        cs_by_class.setdefault(cs.class_level_id, []).append(cs)
+
+    datesheet_map = _get_exam_datesheet_map(selected_exam, target_cids)
+
+    # Build individual class sheets (used by mode=class and mode=all_classes)
+    class_sheets = []
+    for c in target_classes:
+        c_subs = cs_by_class.get(c.id, [])
+        if mode == "all_classes" and not c_subs:
+            continue
+        rows = _build_datesheet_rows(c_subs, datesheet_map, sort_by_date=True)
+        class_sheets.append({
+            "class_level": c,
+            "rows": rows,
+            "datesheet_span": _get_datesheet_span(rows),
+            "scheduled_count": sum(1 for r in rows if r["exam_date"]),
+            "total_count": len(rows),
+        })
+
+    # Build School Master Matrix (used by mode=school)
+    matrix_classes = [c for c in target_classes if cs_by_class.get(c.id)]
+    matrix_dates = []
+    matrix_rows = []
+    common_timing = ""
+    school_datesheet_span = ""
+
+    if mode == "school" and selected_exam and matrix_classes:
+        mc_ids = [c.id for c in matrix_classes]
+        scheduled_entries = list(
+            ExamDateSheet.objects.filter(
+                exam=selected_exam,
+                class_level_id__in=mc_ids,
+                exam_date__isnull=False,
+            )
+            .select_related("class_level", "subject")
+            .order_by("exam_date", "subject__order", "subject__name")
+        )
+
+        # Detect single common timing if uniform across scheduled papers
+        timings = {e.exam_time.strip() for e in scheduled_entries if e.exam_time and e.exam_time.strip()}
+        if len(timings) == 1:
+            common_timing = next(iter(timings))
+
+        by_date_class = {}
+        dates_set = set()
+        for e in scheduled_entries:
+            dates_set.add(e.exam_date)
+            by_date_class.setdefault((e.exam_date, e.class_level_id), []).append({
+                "subject_name": e.subject.name,
+                "short_name": e.subject.short_name,
+                "exam_time": e.exam_time.strip() if e.exam_time else "",
+            })
+
+        matrix_dates = sorted(dates_set)
+        if matrix_dates:
+            if matrix_dates[0] == matrix_dates[-1]:
+                school_datesheet_span = matrix_dates[0].strftime("%d %b %Y (%a)")
+            else:
+                school_datesheet_span = f"{matrix_dates[0].strftime('%d %b %Y (%a)')} — {matrix_dates[-1].strftime('%d %b %Y (%a)')}"
+
+        for d in matrix_dates:
+            cells = [by_date_class.get((d, c.id), []) for c in matrix_classes]
+            matrix_rows.append({
+                "date": d,
+                "date_str": d.strftime("%d %b %Y"),
+                "short_date": d.strftime("%d %b"),
+                "day_name": d.strftime("%A"),
+                "short_day": d.strftime("%a"),
+                "cells": cells,
+            })
+
+    context = {
+        "school_setting": school_setting,
+        "exams": exams,
+        "selected_exam": selected_exam,
+        "all_classes": all_classes,
+        "selected_class": selected_class,
+        "mode": mode,
+        "wing": wing,
+        "wing_title": wing_title,
+        "theme_class": theme_class,
+        "class_sheets": class_sheets,
+        "matrix_classes": matrix_classes,
+        "matrix_dates": matrix_dates,
+        "matrix_rows": matrix_rows,
+        "common_timing": common_timing,
+        "school_datesheet_span": school_datesheet_span,
+        "is_dense_matrix": len(matrix_classes) > 10 or len(matrix_rows) > 10,
+        "use_short_names": len(matrix_classes) > 9,
+    }
+    return render(request, "exams/print_datesheet_landscape.html", context)
 
 
 @login_required
 def single_student_roll_number_slip(request, student_id, exam_id=None):
     """
     Individual Candidate Examination Roll Number Slip / Admit Card.
-    Allows printing a single student's roll number slip directly.
+    Allows printing a single student's roll number slip directly and editing
+    the class Date Sheet (shared across all students in the same class).
     """
     student = get_object_or_404(Student, id=student_id)
     school_setting = SchoolSetting.objects.first()
@@ -2153,12 +2539,20 @@ def single_student_roll_number_slip(request, student_id, exam_id=None):
     if not selected_exam:
         selected_exam = exams.filter(is_active=True).first() or exams.first()
 
-    # Get class subjects for the candidate's class
+    # Get class subjects & class Date Sheet for the candidate's class
     subjects = []
+    datesheet_editor_rows = []
+    datesheet_span = ""
     if student.current_class:
-        subjects = ClassSubject.objects.filter(
-            class_level=student.current_class
-        ).select_related("subject").order_by("order", "subject__order")
+        c_subs = list(
+            ClassSubject.objects.filter(
+                class_level=student.current_class
+            ).select_related("subject").order_by("order", "subject__order", "subject__name")
+        )
+        datesheet_map = _get_exam_datesheet_map(selected_exam, [student.current_class_id])
+        subjects = _build_datesheet_rows(c_subs, datesheet_map, sort_by_date=True)
+        datesheet_editor_rows = _build_datesheet_rows(c_subs, datesheet_map, sort_by_date=False)
+        datesheet_span = _get_datesheet_span(subjects)
 
     slip = {
         "roll_no": student.admission_no,
@@ -2166,6 +2560,7 @@ def single_student_roll_number_slip(request, student_id, exam_id=None):
         "class_level": student.current_class,
         "section": student.current_section,
         "subjects": subjects,
+        "datesheet_span": datesheet_span,
     }
 
     context = {
@@ -2174,6 +2569,9 @@ def single_student_roll_number_slip(request, student_id, exam_id=None):
         "selected_exam": selected_exam,
         "exams": exams,
         "slip": slip,
+        "datesheet_editor_rows": datesheet_editor_rows,
+        "datesheet_set_count": sum(1 for r in datesheet_editor_rows if r["exam_date"]),
+        "datesheet_total_count": len(datesheet_editor_rows),
     }
     return render(request, "exams/single_roll_number_slip.html", context)
 

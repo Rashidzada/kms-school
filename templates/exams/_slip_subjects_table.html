@@ -1,0 +1,36 @@
+{% comment %}
+  Reusable Subject & Exam Date Sheet table rendered inside each Roll Number Slip.
+{% endcomment %}
+{% if subjects %}
+<table class="subject-schedule-table">
+  <thead>
+    <tr>
+      <th style="width: 35px;">S#</th>
+      <th class="text-start">Paper / Subject</th>
+      <th style="width: 75px;">Max Marks</th>
+      <th style="width: 170px;">Exam Date &amp; Day</th>
+      <th style="width: 125px;">Invigilator Sign</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in subjects %}
+    <tr>
+      <td>{{ forloop.counter }}</td>
+      <td class="text-start fw-bold">{{ row.subject.name }} ({{ row.subject.short_name }})</td>
+      <td>{{ row.total_marks|floatformat:0 }}</td>
+      <td>
+        {% if row.exam_date %}
+          <span class="fw-bold text-dark">{{ row.formatted_date }}</span>
+          {% if row.exam_time %}
+            <div class="text-muted" style="font-size: 0.7rem; line-height: 1.1;">{{ row.exam_time }}</div>
+          {% endif %}
+        {% else %}
+          <span class="text-muted">As per Date Sheet</span>
+        {% endif %}
+      </td>
+      <td></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}

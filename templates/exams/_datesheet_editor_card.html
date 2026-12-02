@@ -1,0 +1,313 @@
+{% comment %}
+  Reusable Class Date Sheet & Exam Days Editor Card (.no-print).
+  Updates ExamDateSheet for (selected_exam, datesheet_class), automatically applying
+  the updated dates & days to all students in the same class.
+{% endcomment %}
+{% if selected_exam and datesheet_class %}
+<div class="card shadow-sm border-primary border-opacity-50 mb-4 no-print" id="datesheetEditorCard">
+  <div class="card-header bg-primary bg-gradient text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <i class="fas fa-calendar-alt"></i>
+      <span class="fw-bold">Class Date Sheet &amp; Exam Days:</span>
+      <span class="badge bg-white text-primary fw-bold">{{ datesheet_class.name }}</span>
+      <span class="badge {% if datesheet_set_count == datesheet_total_count and datesheet_total_count > 0 %}bg-success{% elif datesheet_set_count > 0 %}bg-warning text-dark{% else %}bg-light text-dark{% endif %}">
+        {{ datesheet_set_count }}/{{ datesheet_total_count }} Dates Set
+      </span>
+      <span class="small opacity-75 d-none d-md-inline">
+        (Updates apply to all <strong>{{ datesheet_class.name }}</strong> students)
+      </span>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      {% if show_class_switcher and class_datesheet_summaries %}
+      <form method="get" class="d-flex align-items-center gap-1 mb-0">
+        <input type="hidden" name="exam_id" value="{{ selected_exam.id }}">
+        <input type="hidden" name="class_id" value="{{ class_id|default:'all' }}">
+        {% if selected_section %}<input type="hidden" name="section_id" value="{{ selected_section.id }}">{% endif %}
+        {% if student_query %}<input type="hidden" name="q" value="{{ student_query }}">{% endif %}
+        <label class="small mb-0 text-white-50 text-nowrap">Edit Class:</label>
+        <select name="ds_class_id" class="form-select form-select-sm bg-white text-dark fw-semibold" onchange="this.form.submit()" style="min-width: 175px;">
+          {% for item in class_datesheet_summaries %}
+          <option value="{{ item.class_level.id }}" {% if datesheet_class.id == item.class_level.id %}selected{% endif %}>
+            {{ item.class_level.name }} ({{ item.scheduled_count }}/{{ item.total_subjects }})
+          </option>
+          {% endfor %}
+        </select>
+      </form>
+      {% endif %}
+
+      <button class="btn btn-sm btn-outline-light fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#datesheetEditorCollapse" aria-expanded="{% if editor_collapsed %}false{% else %}true{% endif %}">
+        <i class="fas fa-chevron-down me-1"></i> Show / Hide
+      </button>
+    </div>
+  </div>
+
+  <div id="datesheetEditorCollapse" class="collapse {% if not editor_collapsed %}show{% endif %}">
+    <div class="card-body p-3 bg-white">
+      {% if datesheet_editor_rows %}
+      <form method="post" action="{% url 'save_exam_datesheet' %}" id="datesheetSaveForm">
+        {% csrf_token %}
+        <input type="hidden" name="exam_id" value="{{ selected_exam.id }}">
+        <input type="hidden" name="ds_class_id" value="{{ datesheet_class.id }}">
+        <input type="hidden" name="class_id" value="{{ class_id|default:'' }}">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+        <!-- Quick Auto-Fill Toolbar -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small fw-bold text-secondary"><i class="fas fa-magic text-primary me-1"></i> Quick Auto-Fill from Start Date:</span>
+            <input type="date" id="dsAutoStartDate" class="form-control form-control-sm" style="width: 150px;"
+              value="{% if selected_exam.start_date %}{{ selected_exam.start_date|date:'Y-m-d' }}{% endif %}">
+            <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" id="dsAutoFillBtn">
+              <i class="fas fa-forward me-1"></i> Fill Consecutive Days (Skip Sun)
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="dsClearAllBtn">
+              <i class="fas fa-eraser me-1"></i> Clear Dates
+            </button>
+          </div>
+          <div class="small text-muted">
+            Exam: <strong class="text-dark">{{ selected_exam.name }}</strong>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle mb-2">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 45px;" class="text-center">S#</th>
+                <th>Paper / Subject</th>
+                <th style="width: 90px;" class="text-center">Max Marks</th>
+                <th style="width: 175px;">Exam Date</th>
+                <th style="width: 130px;" class="text-center">Exam Day</th>
+                <th style="width: 195px;">Timing (Optional)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in datesheet_editor_rows %}
+              <tr>
+                <td class="text-center text-muted fw-semibold">{{ forloop.counter }}</td>
+                <td class="fw-bold text-dark">
+                  {{ row.subject.name }}
+                  <span class="text-muted fw-normal small">({{ row.subject.short_name }})</span>
+                </td>
+                <td class="text-center">{{ row.total_marks|floatformat:0 }}</td>
+                <td>
+                  <input type="date"
+                    name="exam_date_{{ row.subject.id }}"
+                    value="{{ row.exam_date_iso }}"
+                    class="form-control form-control-sm ds-date-input">
+                </td>
+                <td class="text-center">
+                  <span class="badge ds-day-badge {% if row.day_name == 'Sunday' %}bg-warning text-dark{% elif row.day_name %}bg-info-subtle text-primary border border-info-subtle{% else %}bg-light text-muted border{% endif %}">
+                    {{ row.day_name|default:"—" }}
+                  </span>
+                </td>
+                <td>
+                  <input type="text"
+                    name="exam_time_{{ row.subject.id }}"
+                    value="{{ row.exam_time }}"
+                    class="form-control form-control-sm ds-time-input"
+                    placeholder="e.g. 09:00 AM - 12:00 PM">
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-1">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="apply_all_classes" value="1" id="applyAllClassesCheck">
+            <label class="form-check-label small text-muted" for="applyAllClassesCheck">
+              Also apply matching subject dates to <strong>all other classes</strong>
+            </label>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{% url 'print_exam_datesheet' %}?exam_id={{ selected_exam.id }}&mode=class&class_id={{ datesheet_class.id }}"
+               target="_blank"
+               class="btn btn-success btn-sm fw-bold px-3 shadow-sm js-ds-print-link"
+               title="Print 1-Page A4 Landscape Date Sheet with School Logo for {{ datesheet_class.name }}">
+              <i class="fas fa-print me-1"></i> Print {{ datesheet_class.name }} Date Sheet (Landscape)
+            </a>
+            <div class="btn-group btn-group-sm">
+              <button type="button" class="btn btn-outline-dark fw-bold dropdown-toggle shadow-sm" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-school me-1"></i> Full School Print
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                <li>
+                  <a class="dropdown-item fw-semibold js-ds-print-link" target="_blank"
+                     href="{% url 'print_exam_datesheet' %}?exam_id={{ selected_exam.id }}&mode=school&wing=all">
+                    <i class="fas fa-table text-primary me-2"></i> School Master Date Sheet (1-Page Landscape)
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item js-ds-print-link" target="_blank"
+                     href="{% url 'print_exam_datesheet' %}?exam_id={{ selected_exam.id }}&mode=school&wing=primary">
+                    <i class="fas fa-th-large text-danger me-2"></i> Primary Wing Master (Pink)
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item js-ds-print-link" target="_blank"
+                     href="{% url 'print_exam_datesheet' %}?exam_id={{ selected_exam.id }}&mode=school&wing=middle_high">
+                    <i class="fas fa-th-large text-success me-2"></i> Middle / High / College Master (Green)
+                  </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <a class="dropdown-item fw-semibold js-ds-print-link" target="_blank"
+                     href="{% url 'print_exam_datesheet' %}?exam_id={{ selected_exam.id }}&mode=all_classes">
+                    <i class="fas fa-copy text-info me-2"></i> All Classes (1 Landscape Page Per Class)
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm fw-bold px-4 shadow-sm">
+              <i class="fas fa-save me-1"></i> Save Date Sheet for {{ datesheet_class.name }}
+            </button>
+          </div>
+        </div>
+      </form>
+      {% else %}
+      <div class="alert alert-warning mb-0 py-2 small">
+        <i class="fas fa-exclamation-triangle me-1"></i>
+        No subjects are configured for <strong>{{ datesheet_class.name }}</strong> yet.
+        <a href="{% url 'subject_manage' %}" class="fw-bold">Configure Class Subjects</a> first.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+  function parseLocalDate(isoStr) {
+    if (!isoStr) return null;
+    var parts = isoStr.split("-");
+    if (parts.length !== 3) return null;
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10) - 1;
+    var d = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+    return new Date(y, m, d);
+  }
+
+  function formatIso(dt) {
+    var y = dt.getFullYear();
+    var m = String(dt.getMonth() + 1).padStart(2, "0");
+    var d = String(dt.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + d;
+  }
+
+  function updateDayBadge(inputEl) {
+    var row = inputEl.closest("tr");
+    if (!row) return;
+    var badge = row.querySelector(".ds-day-badge");
+    if (!badge) return;
+    var dt = parseLocalDate(inputEl.value);
+    if (!dt) {
+      badge.textContent = "—";
+      badge.className = "badge ds-day-badge bg-light text-muted border";
+      return;
+    }
+    var dayName = DAYS[dt.getDay()];
+    badge.textContent = dayName;
+    if (dt.getDay() === 0) {
+      badge.className = "badge ds-day-badge bg-warning text-dark";
+    } else {
+      badge.className = "badge ds-day-badge bg-info-subtle text-primary border border-info-subtle";
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    var dsForm = document.getElementById("datesheetSaveForm");
+    var isDirty = false;
+    var dateInputs = document.querySelectorAll("#datesheetSaveForm .ds-date-input");
+    var timeInputs = document.querySelectorAll("#datesheetSaveForm .ds-time-input");
+
+    dateInputs.forEach(function(inp) {
+      inp.addEventListener("change", function() {
+        isDirty = true;
+        updateDayBadge(inp);
+      });
+    });
+    timeInputs.forEach(function(inp) {
+      inp.addEventListener("input", function() {
+        isDirty = true;
+      });
+    });
+
+    var autoBtn = document.getElementById("dsAutoFillBtn");
+    var startInput = document.getElementById("dsAutoStartDate");
+    if (autoBtn && startInput) {
+      autoBtn.addEventListener("click", function() {
+        var baseIso = startInput.value;
+        if (!baseIso && dateInputs.length > 0 && dateInputs[0].value) {
+          baseIso = dateInputs[0].value;
+        }
+        var current = parseLocalDate(baseIso) || new Date();
+        // Ensure start date is not a Sunday
+        if (current.getDay() === 0) {
+          current.setDate(current.getDate() + 1);
+        }
+        startInput.value = formatIso(current);
+
+        dateInputs.forEach(function(inp, idx) {
+          if (idx > 0) {
+            current.setDate(current.getDate() + 1);
+            if (current.getDay() === 0) {
+              current.setDate(current.getDate() + 1);
+            }
+          }
+          inp.value = formatIso(current);
+          updateDayBadge(inp);
+        });
+        isDirty = true;
+      });
+    }
+
+    var clearBtn = document.getElementById("dsClearAllBtn");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function() {
+        dateInputs.forEach(function(inp) {
+          inp.value = "";
+          updateDayBadge(inp);
+        });
+        timeInputs.forEach(function(t) {
+          t.value = "";
+        });
+        isDirty = true;
+      });
+    }
+
+    // If dates were edited and user clicks Print directly, auto-save first before opening print tab
+    document.querySelectorAll(".js-ds-print-link").forEach(function(link) {
+      link.addEventListener("click", function(e) {
+        if (!isDirty || !dsForm) return;
+        e.preventDefault();
+        var printUrl = link.getAttribute("href");
+        var printWin = window.open("about:blank", "_blank");
+        fetch(dsForm.getAttribute("action"), {
+          method: "POST",
+          body: new FormData(dsForm),
+          credentials: "same-origin"
+        })
+        .then(function() {
+          isDirty = false;
+          if (printWin) {
+            printWin.location.href = printUrl;
+          } else {
+            window.open(printUrl, "_blank");
+          }
+          window.location.reload();
+        })
+        .catch(function() {
+          if (printWin) printWin.location.href = printUrl;
+        });
+      });
+    });
+  });
+})();
+</script>
+{% endif %}

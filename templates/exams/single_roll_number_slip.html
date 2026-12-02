@@ -133,7 +133,7 @@
 
   @media print {
     /* Hide all non-printable wrappers and generic elements */
-    #sidebar, .topbar, .no-print, .btn, .card-filters, .print-header, header, nav {
+    #sidebar, .topbar, .no-print, .btn, .card-filters, .print-header, header, nav, .alert {
       display: none !important;
       visibility: hidden !important;
       height: 0 !important;
@@ -250,7 +250,12 @@
           </select>
         </form>
 
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
+          {% if student.current_class and selected_exam %}
+          <button type="button" class="btn btn-outline-primary fw-bold shadow-sm" data-bs-toggle="collapse" data-bs-target="#datesheetEditorCollapse">
+            <i class="fas fa-calendar-alt me-1"></i> Edit Class Date Sheet ({{ datesheet_set_count }}/{{ datesheet_total_count }})
+          </button>
+          {% endif %}
           <button onclick="window.print()" class="btn btn-primary fw-bold shadow-sm">
             <i class="fas fa-print me-1"></i> Print Admit Card (1 Page)
           </button>
@@ -266,6 +271,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Top Class Date Sheet & Exam Days Editor (Updates apply to all students in the same class) -->
+  {% include 'exams/_datesheet_editor_card.html' with datesheet_class=student.current_class show_class_switcher=False editor_collapsed=True %}
 
   <!-- Candidate Roll Number Slip Card (Fits strictly onto 1 page) -->
   <div class="slip-container">
@@ -287,6 +295,11 @@
         <div class="fw-bold text-dark mt-1" style="font-size: 0.88rem;">
           {{ selected_exam.name|upper }} — SESSION {{ selected_exam.session.name }}
         </div>
+        {% if slip.datesheet_span %}
+        <div class="small text-primary fw-semibold" style="font-size: 0.76rem;">
+          <i class="far fa-calendar-alt me-1"></i> Exam Dates: {{ slip.datesheet_span }}
+        </div>
+        {% endif %}
       </div>
     </div>
 
@@ -338,30 +351,7 @@
     </div>
 
     <!-- Subjects / Papers Table -->
-    {% if slip.subjects %}
-    <table class="subject-schedule-table">
-      <thead>
-        <tr>
-          <th style="width: 35px;">S#</th>
-          <th class="text-start">Paper / Subject</th>
-          <th style="width: 80px;">Max Marks</th>
-          <th style="width: 140px;">Exam Date</th>
-          <th style="width: 140px;">Invigilator Sign</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for cs in slip.subjects %}
-        <tr>
-          <td>{{ forloop.counter }}</td>
-          <td class="text-start fw-bold">{{ cs.subject.name }} ({{ cs.subject.short_name }})</td>
-          <td>{{ cs.total_marks|floatformat:0 }}</td>
-          <td class="text-muted">As per Date Sheet</td>
-          <td></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% endif %}
+    {% include 'exams/_slip_subjects_table.html' with subjects=slip.subjects %}
 
     <!-- Mandatory Exam Instructions (Compact to guarantee 1 page) -->
     <div class="instructions-box">

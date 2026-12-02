@@ -187,3 +187,43 @@ class ExamMark(models.Model):
         if self.is_absent:
             return "A"
         return int(self.obtained_marks) if self.obtained_marks % 1 == 0 else self.obtained_marks
+
+
+class ExamDateSheet(models.Model):
+    """
+    Stores the examination date (and optional timing) for each subject of a class
+    in a specific Exam term. Once updated for a class, it applies to all students
+    of that class across bulk and individual Roll Number Slips.
+    """
+    exam = models.ForeignKey(
+        Exam,
+        on_delete=models.CASCADE,
+        related_name="datesheets",
+    )
+    class_level = models.ForeignKey(
+        "school.ClassLevel",
+        on_delete=models.CASCADE,
+        related_name="exam_datesheets",
+    )
+    subject = models.ForeignKey(
+        Subject,
+        on_delete=models.CASCADE,
+        related_name="exam_datesheets",
+    )
+    exam_date = models.DateField(null=True, blank=True)
+    exam_time = models.CharField(
+        max_length=50,
+        blank=True,
+        help_text="Optional timing e.g. 09:00 AM - 12:00 PM",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("exam", "class_level", "subject")
+        ordering = ["exam_date", "subject__order", "subject__name"]
+        verbose_name = "Exam Date Sheet Entry"
+        verbose_name_plural = "Exam Date Sheet Entries"
+
+    def __str__(self):
+        date_str = self.exam_date.strftime("%d %b %Y (%a)") if self.exam_date else "TBA"
+        return f"{self.exam.name} | {self.class_level.name} - {self.subject.short_name}: {date_str}"

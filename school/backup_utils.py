@@ -49,6 +49,7 @@ ERP_TABLES_IN_ORDER = [
     "exams_subject",
     "exams_classsubject",
     "exams_exammark",
+    "exams_examdatesheet",
     "school_timetableperiod",
     "school_timetableentry",
 ]

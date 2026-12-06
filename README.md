@@ -4,7 +4,20 @@
 [![Status](https://img.shields.io/badge/Status-Production%20Ready-success.svg)](http://127.0.0.1:8000/)
 [![Engine](https://img.shields.io/badge/Database-PostgreSQL%2018-blue.svg)](https://www.postgresql.org/)
 
-A comprehensive, production-grade **Student Information, Fee Ledger, Payroll & Accounts ERP System** custom-engineered for **Kohisar Model School & College, Qalagay, Swat** according to the 26-page Institutional Software Requirements Specification (SRS v1.0).
+A comprehensive, production-grade **Student Information, Fee Ledger, Payroll, Examinations, Timetable & Accounts ERP System** custom-engineered for **Kohisar Model School & College, Qalagay, Swat** according to the 26-page Institutional Software Requirements Specification (SRS v1.0).
+
+---
+
+## 🎬 Live System Demo Videos (Full Project Walkthrough)
+
+Watch the full HD walkthrough covering every live module of the running ERP system — **Login, Executive Dashboard, Students & QR ID Cards, Attendance, Faculty & Payroll, 12-Month Fee Ledger, Defaulters, Exams & Bulk DMCs, School Timetable, Double-Entry Cashbook, and Excel/SQL Backups**:
+
+[![Kohisar Model School & College ERP Live Demo](docs/demo_preview.png)](./KMS_Client_Demo_Video.mp4)
+
+| Demo Version | Narration | Duration | Quality | Watch / Download |
+| :--- | :--- | :---: | :---: | :--- |
+| **🇬🇧 Full Project Demo (English)** | English Voiceover + Ambient Audio | 2m 02s | 720p HD (14.5 MB) | [View in Repo](./KMS_Client_Demo_Video.mp4) • [Direct MP4](https://github.com/Rashidzada/kms-school/raw/main/KMS_Client_Demo_Video.mp4) |
+| **🇵🇰 Full Project Demo (Urdu / اردو)** | Pakistani Urdu Voiceover (`ur-PK`) | 2m 31s | 720p HD (15.4 MB) | [View in Repo](./KMS_Client_Demo_Video_Urdu.mp4) • [Direct MP4](https://github.com/Rashidzada/kms-school/raw/main/KMS_Client_Demo_Video_Urdu.mp4) |
 
 ---
 

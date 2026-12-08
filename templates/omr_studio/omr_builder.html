@@ -1,0 +1,724 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}OMR Bubble Sheet Studio{% endblock %}
+
+{% block extra_css %}
+<style>
+  .omr-top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+  .omr-badge-pill {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+    font-weight: 700;
+    font-size: 0.78rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 20px;
+  }
+  .omr-panel-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  .q-preset-btn {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 20px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.22rem 0.65rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .q-preset-btn:hover, .q-preset-btn.active {
+    background: #142d4c;
+    color: #fff;
+    border-color: #142d4c;
+  }
+  .omr-preview-stage {
+    background: #dbe4ef;
+    border-radius: 12px;
+    padding: 18px;
+    overflow: auto;
+    max-height: 78vh;
+  }
+  .omr-paper-sheet {
+    background: #fff;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 18px 20px 14px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
+    border-radius: 2px;
+    position: relative;
+    color: #0f172a;
+    font-family: 'Segoe UI', Arial, sans-serif;
+  }
+  .fiducial {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: #000;
+  }
+  .fid-tl { top: 8px; left: 8px; }
+  .fid-tr { top: 8px; right: 8px; }
+  .fid-bl { bottom: 8px; left: 8px; }
+  .fid-br { bottom: 8px; right: 8px; }
+
+  .omr-sheet-hdr {
+    border: 1.5px solid {{ branding.accent_color }};
+    margin-bottom: 8px;
+  }
+  .omr-sheet-hdr-top {
+    background: #f8fafc;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .omr-sheet-hdr-ban {
+    background: {{ branding.accent_color }};
+    color: #fff;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.72rem;
+    padding: 4px 8px;
+    letter-spacing: 0.3px;
+  }
+  .omr-meta-grid {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .omr-box {
+    border: 1.2px solid {{ branding.accent_color }};
+    background: #fff;
+  }
+  .omr-box-title {
+    background: {{ branding.accent_color }};
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.65rem;
+    padding: 3px 7px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .omr-field-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+    font-size: 0.68rem;
+  }
+  .omr-field-input {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    height: 19px;
+    padding: 0 5px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    background: #fff;
+  }
+  .omr-roll-grid-wrap {
+    padding: 5px 6px;
+  }
+  .omr-roll-boxes {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    margin-bottom: 4px;
+  }
+  .omr-roll-digit-box {
+    width: 15px;
+    height: 16px;
+    border: 1px solid {{ branding.accent_color }};
+    background: #f8fafc;
+    font-size: 0.62rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .omr-roll-bubble-row {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    margin-bottom: 2px;
+  }
+  .omr-roll-b {
+    width: 15px;
+    height: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .omr-roll-circle {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid #334155;
+    font-size: 6.5px;
+    line-height: 9px;
+    text-align: center;
+    color: #334155;
+  }
+  .omr-summary-bar {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 3px 8px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.66rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .omr-cols-grid {
+    display: grid;
+    gap: 6px;
+  }
+  .omr-col-card {
+    border: 1px solid {{ branding.accent_color }};
+  }
+  .omr-col-hdr {
+    background: {{ branding.accent_color }};
+    color: #fff;
+    display: flex;
+    align-items: center;
+    font-size: 0.62rem;
+    font-weight: 700;
+    padding: 2px 3px;
+  }
+  .omr-q-row {
+    display: flex;
+    align-items: center;
+    padding: 1.5px 3px;
+    font-size: 0.6rem;
+  }
+  .omr-q-row:nth-child(even) {
+    background: #f8fafc;
+  }
+  .omr-q-num {
+    width: 22px;
+    text-align: right;
+    padding-right: 4px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .omr-b-wrap {
+    flex: 1;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+  }
+  .omr-b-circle {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 1px solid #1e293b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 6.2px;
+    font-weight: 600;
+    color: #334155;
+    background: #fff;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <!-- Studio Header -->
+  <div class="omr-top-bar">
+    <div class="d-flex align-items-center gap-2">
+      <h4 class="fw-bold mb-0"><i class="fas fa-dot-circle text-primary me-2"></i>OMR Bubble Sheet Studio</h4>
+      <span class="omr-badge-pill"><i class="fas fa-database me-1"></i>100% Offline PostgreSQL</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'paper_studio' %}" class="btn btn-outline-primary btn-sm fw-semibold">
+        <i class="fas fa-file-signature me-1"></i> Paper Studio
+      </a>
+      <a href="{% url 'entry_test_manager' %}" class="btn btn-outline-warning btn-sm fw-semibold text-dark">
+        <i class="fas fa-id-card-alt me-1"></i> Entry Test Batches
+      </a>
+      <a href="{% url 'testing_profile_settings' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-stamp me-1"></i> Change School Name / Logo
+      </a>
+    </div>
+  </div>
+
+  <!-- Saved Templates Strip -->
+  {% if templates_list %}
+  <div class="card mb-3 border-0 shadow-sm">
+    <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center gap-2">
+      <span class="small fw-bold text-muted"><i class="fas fa-bookmark text-primary me-1"></i>Saved Templates:</span>
+      {% for t in templates_list %}
+      <div class="btn-group btn-group-sm">
+        <a href="{% url 'omr_sheet_builder' %}?template={{ t.id }}" class="btn {% if active_tpl and active_tpl.id == t.id %}btn-primary{% else %}btn-outline-secondary{% endif %} py-0 px-2">
+          {{ t.class_label }} · {{ t.subject_label }} ({{ t.num_questions }} Qs)
+        </a>
+        <form method="post" action="{% url 'omr_delete_template' t.id %}" class="d-inline" onsubmit="return confirm('Delete this saved template?');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-danger py-0 px-1" title="Delete">&times;</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="row g-3">
+    <!-- LEFT: CONFIGURE OMR SHEET -->
+    <div class="col-lg-5 col-xl-4">
+      <div class="omr-panel-card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">Configure OMR Sheet</h6>
+          <span class="omr-badge-pill py-0 px-2">Live Preview</span>
+        </div>
+
+        <form id="omrConfigForm" method="post" action="{% url 'omr_save_template' %}">
+          {% csrf_token %}
+          {% if active_tpl %}
+            <input type="hidden" name="template_id" value="{{ active_tpl.id }}">
+          {% endif %}
+
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-bold mb-1">Class / Grade</label>
+              <select name="class_level" id="omrClass" class="form-select form-select-sm">
+                <option value="">-- Custom / Multi-Class --</option>
+                {% for c in classes %}
+                  <option value="{{ c.id }}" data-name="{{ c.name }}"
+                    {% if active_tpl and active_tpl.class_level_id == c.id %}selected
+                    {% elif not active_tpl and default_class and default_class.id == c.id %}selected{% endif %}>
+                    {{ c.name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-bold mb-1">Subject</label>
+              <input type="text" name="subject" id="omrSubject" list="subjectListDatalist" class="form-control form-control-sm"
+                value="{% if active_tpl %}{{ active_tpl.subject_label }}{% else %}General Science{% endif %}" placeholder="e.g. General Science">
+              <datalist id="subjectListDatalist">
+                {% for s in subjects %}
+                  <option value="{{ s.name }}">
+                {% endfor %}
+                <option value="Combined Entry Test">
+              </datalist>
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small fw-bold mb-1">Exam / Sheet Title</label>
+            <input type="text" name="title" id="omrTitle" class="form-control form-control-sm"
+              value="{% if active_tpl %}{{ active_tpl.title }}{% else %}OMR OBJECTIVE ANSWER SHEET{% endif %}">
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-4">
+              <label class="form-label small fw-bold mb-1">Exam Date</label>
+              <input type="date" name="exam_date" id="omrDate" class="form-control form-control-sm"
+                value="{% if active_tpl and active_tpl.exam_date %}{{ active_tpl.exam_date|date:'Y-m-d' }}{% endif %}">
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-bold mb-1">Paper Set</label>
+              <select name="paper_set" id="omrSet" class="form-select form-select-sm">
+                {% with cur_set=active_tpl.paper_set|default:"Set A" %}
+                <option value="Set A" {% if cur_set == "Set A" %}selected{% endif %}>Set A</option>
+                <option value="Set B" {% if cur_set == "Set B" %}selected{% endif %}>Set B</option>
+                <option value="Set C" {% if cur_set == "Set C" %}selected{% endif %}>Set C</option>
+                <option value="Set D" {% if cur_set == "Set D" %}selected{% endif %}>Set D</option>
+                <option value="Yellow" {% if cur_set == "Yellow" %}selected{% endif %}>Yellow</option>
+                <option value="Green" {% if cur_set == "Green" %}selected{% endif %}>Green</option>
+                <option value="Blue" {% if cur_set == "Blue" %}selected{% endif %}>Blue</option>
+                <option value="Pink" {% if cur_set == "Pink" %}selected{% endif %}>Pink</option>
+                {% endwith %}
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-bold mb-1">Total Marks</label>
+              <input type="number" name="total_marks" id="omrMarks" class="form-control form-control-sm" min="1" max="500"
+                value="{% if active_tpl %}{{ active_tpl.total_marks }}{% else %}100{% endif %}">
+            </div>
+          </div>
+
+          <!-- Number of Questions + Quick Pills -->
+          <div class="mb-3">
+            <label class="form-label small fw-bold mb-1">Number of Questions (Default 100 or Custom: 5–200)</label>
+            <input type="number" name="num_questions" id="omrNumQ" class="form-control form-control-sm mb-2 fw-bold" min="5" max="200"
+              value="{% if active_tpl %}{{ active_tpl.num_questions }}{% else %}100{% endif %}">
+            <div class="d-flex flex-wrap gap-1" id="qPresetWrap">
+              {% for qn in question_presets %}
+              <button type="button" class="q-preset-btn {% if active_tpl and active_tpl.num_questions == qn %}active{% elif not active_tpl and qn == 100 %}active{% endif %}" data-q="{{ qn }}">{{ qn }} Qs</button>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Bubble Options -->
+          <div class="mb-2">
+            <label class="form-label small fw-bold mb-1">Bubble Options (A, B, C, D, None of them, All)</label>
+            <select name="bubble_option_mode" id="omrBubbleMode" class="form-select form-select-sm">
+              {% with bm=active_tpl.bubble_option_mode|default:"6" %}
+              <option value="6" {% if bm == "6" %}selected{% endif %}>A, B, C, D, None &amp; All (6 Options)</option>
+              <option value="4" {% if bm == "4" %}selected{% endif %}>A, B, C, D (4 Options - Standard)</option>
+              <option value="5" {% if bm == "5" %}selected{% endif %}>A, B, C, D, E (5 Options)</option>
+              <option value="tf" {% if bm == "tf" %}selected{% endif %}>True / False (T, F)</option>
+              {% endwith %}
+            </select>
+          </div>
+
+          <!-- Student Details Mode -->
+          <div class="mb-2">
+            <label class="form-label small fw-bold mb-1">Student Details Mode (Auto-Filled or Writable)</label>
+            <select name="student_details_mode" id="omrStudentMode" class="form-select form-select-sm">
+              {% with sm=active_tpl.student_details_mode|default:"blank" %}
+              <option value="blank" {% if sm == "blank" %}selected{% endif %}>Blank Writable Fields (Student writes Name, Father, Roll No)</option>
+              <option value="entry_batch" {% if sm == "entry_batch" %}selected{% endif %}>Auto-Filled from Entry Test Batch (1 Sheet per Candidate)</option>
+              <option value="class_students" {% if sm == "class_students" %}selected{% endif %}>Auto-Filled from Selected Class Students (Batch PDF)</option>
+              {% endwith %}
+            </select>
+          </div>
+
+          <!-- Conditional Entry Batch or Existing Class Students options -->
+          <div class="mb-2 d-none" id="entryBatchPickerWrap">
+            <label class="form-label small fw-bold mb-1 text-primary">Select Test Batch (Entry / Monthly Test)</label>
+            <select name="entry_batch_id" id="omrEntryBatch" class="form-select form-select-sm border-primary">
+              {% for b in entry_batches %}
+                <option value="{{ b.id }}">{{ b.name }} ({{ b.c_total }} students)</option>
+              {% empty %}
+                <option value="">No Test Batches created yet</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-2 d-none" id="classSectionPickerWrap">
+            <label class="form-label small fw-bold mb-1 text-success">Filter School Section (Optional — Uses Selected Class Above)</label>
+            <select name="section_id" id="omrSectionSel" class="form-select form-select-sm border-success">
+              <option value="">All Sections of Selected Class</option>
+              {% for sec in sections %}
+                <option value="{{ sec.id }}" data-class="{{ sec.class_level_id }}">{{ sec.class_level.name }} — Section {{ sec.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-2 d-none" id="preShadeWrap">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="pre_shade_roll_bubbles" value="1" id="preShadeChk">
+              <label class="form-check-label small fw-semibold" for="preShadeChk">Pre-shade each student's Roll Number OMR bubbles automatically</label>
+            </div>
+          </div>
+
+          <!-- Class Field on Blank Sheet -->
+          <div class="mb-2">
+            <label class="form-label small fw-bold mb-1">Class Field on Blank Sheet</label>
+            <select name="class_field_mode" id="omrClassFieldMode" class="form-select form-select-sm">
+              {% with cf=active_tpl.class_field_mode|default:"auto" %}
+              <option value="auto" {% if cf == "auto" %}selected{% endif %}>Auto-Print Selected Class (e.g. Class 8)</option>
+              <option value="blank" {% if cf == "blank" %}selected{% endif %}>Leave Class Blank (Writable)</option>
+              {% endwith %}
+            </select>
+          </div>
+
+          <!-- Paper Size & Roll Grid Digits -->
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-bold mb-1">Paper Size</label>
+              <select name="paper_size" id="omrPaperSize" class="form-select form-select-sm">
+                {% with ps=active_tpl.paper_size|default:"A4" %}
+                <option value="A4" {% if ps == "A4" %}selected{% endif %}>A4 (210 × 297 mm)</option>
+                <option value="Legal" {% if ps == "Legal" %}selected{% endif %}>Legal (216 × 356 mm)</option>
+                <option value="Letter" {% if ps == "Letter" %}selected{% endif %}>Letter (216 × 279 mm)</option>
+                {% endwith %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-bold mb-1">Roll Grid Digits</label>
+              <select name="roll_grid_digits" id="omrRollDigits" class="form-select form-select-sm">
+                {% with rd=active_tpl.roll_grid_digits|default:6 %}
+                <option value="4" {% if rd == 4 %}selected{% endif %}>4 Digits</option>
+                <option value="5" {% if rd == 5 %}selected{% endif %}>5 Digits</option>
+                <option value="6" {% if rd == 6 %}selected{% endif %}>6 Digits (Standard)</option>
+                <option value="7" {% if rd == 7 %}selected{% endif %}>7 Digits</option>
+                <option value="8" {% if rd == 8 %}selected{% endif %}>8 Digits</option>
+                {% endwith %}
+              </select>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="d-grid gap-2">
+            <div class="row g-2">
+              <div class="col-6">
+                <button type="button" id="btnDownloadOmrPdf" class="btn btn-dark btn-sm w-100 fw-bold py-2">
+                  <i class="fas fa-file-pdf text-danger me-1"></i> Download OMR PDF
+                </button>
+              </div>
+              <div class="col-6">
+                <button type="button" id="btnDownloadOmrDocx" class="btn btn-primary btn-sm w-100 fw-bold py-2">
+                  <i class="fas fa-file-word me-1"></i> Download OMR DOCX
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-outline-success btn-sm fw-bold">
+              <i class="fas fa-save me-1"></i> Save OMR Configuration to Database
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- RIGHT: LIVE SHEET PREVIEW -->
+    <div class="col-lg-7 col-xl-8">
+      <div class="omr-panel-card p-3 h-100">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+          <h6 class="fw-bold mb-0">Live Sheet Preview</h6>
+          <span class="badge bg-light text-dark border fw-bold px-3 py-2" id="omrPreviewStatsBadge">
+            100 Qs · 6 Bubbles · 4 Columns · A4
+          </span>
+        </div>
+
+        <div class="omr-preview-stage">
+          <div class="omr-paper-sheet" id="omrLiveSheet">
+            <div class="fiducial fid-tl"></div>
+            <div class="fiducial fid-tr"></div>
+            <div class="fiducial fid-bl"></div>
+            <div class="fiducial fid-br"></div>
+
+            <!-- Institutional Header -->
+            <div class="omr-sheet-hdr">
+              <div class="omr-sheet-hdr-top">
+                <div style="width:44px;text-align:center;">
+                  {% if branding.logo_url %}
+                    <img src="{{ branding.logo_url }}" alt="Logo" style="width:40px;height:40px;object-fit:contain;">
+                  {% endif %}
+                </div>
+                <div class="text-center flex-grow-1">
+                  <div class="fw-bold text-uppercase" style="font-size:0.95rem;color:{{ branding.accent_color }};">{{ branding.name }}</div>
+                  <div style="font-size:0.65rem;color:#475569;">{{ branding.subtitle }}{% if branding.address %} | {{ branding.address }}{% endif %}</div>
+                </div>
+                <div style="width:44px;text-align:center;">
+                  {% if branding.secondary_logo_url %}
+                    <img src="{{ branding.secondary_logo_url }}" alt="Seal" style="width:40px;height:40px;object-fit:contain;">
+                  {% endif %}
+                </div>
+              </div>
+              <div class="omr-sheet-hdr-ban" id="pvBanner">
+                OMR OBJECTIVE ANSWER SHEET &bull; Subject: General Science &bull; Set A &bull; Marks: 100
+              </div>
+            </div>
+
+            <!-- Candidate Details + Roll Number OMR -->
+            <div class="omr-meta-grid">
+              <div class="omr-box">
+                <div class="omr-box-title">CANDIDATE DETAILS (WRITE IN CAPITAL LETTERS)</div>
+                <div class="p-2">
+                  <div class="omr-field-row">
+                    <span class="fw-bold" style="width:82px;">Student Name:</span>
+                    <div class="omr-field-input" id="pvStudentName"></div>
+                  </div>
+                  <div class="omr-field-row">
+                    <span class="fw-bold" style="width:82px;">Father's Name:</span>
+                    <div class="omr-field-input" id="pvFatherName"></div>
+                  </div>
+                  <div class="omr-field-row">
+                    <span class="fw-bold" style="width:52px;">Roll No:</span>
+                    <div class="omr-field-input" id="pvRollNo"></div>
+                    <span class="fw-bold ms-1" style="width:36px;">Class:</span>
+                    <div class="omr-field-input" id="pvClass">Class 8</div>
+                  </div>
+                  <div class="omr-field-row mb-1">
+                    <span class="fw-bold" style="width:52px;">Subject:</span>
+                    <div class="omr-field-input" id="pvSubject">General Science</div>
+                    <span class="fw-bold ms-1" style="width:36px;">Date:</span>
+                    <div class="omr-field-input" id="pvDate"></div>
+                  </div>
+                  <div class="small mt-1 px-2 py-1 rounded" style="background:#f1f5f9;font-size:0.6rem;color:#334155;">
+                    <strong>MARKING:</strong> Fill bubble completely with black/blue ballpoint pen. Do NOT tick or cross.
+                  </div>
+                </div>
+              </div>
+
+              <div class="omr-box" style="min-width:136px;">
+                <div class="omr-box-title text-center">ROLL NUMBER (OMR)</div>
+                <div class="omr-roll-grid-wrap" id="pvRollGrid"></div>
+              </div>
+            </div>
+
+            <!-- Summary Bar -->
+            <div class="omr-summary-bar">
+              <span id="pvTotalQ">TOTAL QUESTIONS: 100</span>
+              <span id="pvKeyLegend">KEY: A, B, C, D | N = None of them | All = All of them</span>
+            </div>
+
+            <!-- Multi-Column Bubble Grid -->
+            <div class="omr-cols-grid" id="pvBubbleGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden Download Form -->
+<form id="omrDownloadProxy" method="post" target="_blank" class="d-none">
+  {% csrf_token %}
+</form>
+
+<script>
+(function() {
+  const elClass = document.getElementById("omrClass");
+  const elSubject = document.getElementById("omrSubject");
+  const elTitle = document.getElementById("omrTitle");
+  const elDate = document.getElementById("omrDate");
+  const elSet = document.getElementById("omrSet");
+  const elMarks = document.getElementById("omrMarks");
+  const elNumQ = document.getElementById("omrNumQ");
+  const elBubbleMode = document.getElementById("omrBubbleMode");
+  const elStudentMode = document.getElementById("omrStudentMode");
+  const elClassFieldMode = document.getElementById("omrClassFieldMode");
+  const elPaperSize = document.getElementById("omrPaperSize");
+  const elRollDigits = document.getElementById("omrRollDigits");
+  const entryWrap = document.getElementById("entryBatchPickerWrap");
+  const classSecWrap = document.getElementById("classSectionPickerWrap");
+  const preShadeWrap = document.getElementById("preShadeWrap");
+
+  function getBubbles(mode) {
+    if (mode === "6") return ["A", "B", "C", "D", "N", "All"];
+    if (mode === "5") return ["A", "B", "C", "D", "E"];
+    if (mode === "tf") return ["T", "F"];
+    return ["A", "B", "C", "D"];
+  }
+
+  function getLegend(mode) {
+    if (mode === "6") return "KEY: A, B, C, D | N = None of them | All = All of them";
+    if (mode === "5") return "KEY: A, B, C, D, E";
+    if (mode === "tf") return "KEY: T = True | F = False";
+    return "KEY: A, B, C, D";
+  }
+
+  function renderPreview() {
+    const numQ = Math.max(5, Math.min(200, parseInt(elNumQ.value || "100", 10) || 100));
+    const mode = elBubbleMode.value || "6";
+    const bubbles = getBubbles(mode);
+    const digits = Math.max(4, Math.min(8, parseInt(elRollDigits.value || "6", 10) || 6));
+    const paperSize = elPaperSize.value || "A4";
+    const selOpt = elClass.options[elClass.selectedIndex];
+    const clsName = (selOpt && selOpt.dataset.name) ? selOpt.dataset.name : "All Classes";
+    const subjName = elSubject.value.trim() || "General Science";
+    const title = (elTitle.value.trim() || "OMR OBJECTIVE ANSWER SHEET").toUpperCase();
+    const setVal = elSet.value || "Set A";
+    const marksVal = elMarks.value || numQ;
+
+    entryWrap.classList.toggle("d-none", elStudentMode.value !== "entry_batch");
+    if (classSecWrap) classSecWrap.classList.toggle("d-none", elStudentMode.value !== "class_students");
+    if (preShadeWrap) preShadeWrap.classList.toggle("d-none", elStudentMode.value === "blank");
+
+    let nCols = 4;
+    if (numQ <= 25) nCols = 2;
+    else if (numQ <= 60) nCols = 3;
+    else if (numQ <= 120) nCols = 4;
+    else nCols = (bubbles.length >= 5) ? 4 : 5;
+
+    document.getElementById("omrPreviewStatsBadge").textContent =
+      `${numQ} Qs · ${bubbles.length} Bubbles · ${nCols} Columns · ${paperSize}`;
+    document.getElementById("pvBanner").textContent =
+      `${title} • Subject: ${subjName} • ${setVal} • Marks: ${marksVal}`;
+
+    const isAutoFill = elStudentMode.value !== "blank";
+    document.getElementById("pvStudentName").textContent = isAutoFill ? "MUHAMMAD UMAR KHAN (Auto-Fill Preview)" : "";
+    document.getElementById("pvFatherName").textContent = isAutoFill ? "ABDUL RAHMAN" : "";
+    document.getElementById("pvRollNo").textContent = isAutoFill ? "600001" : "";
+    document.getElementById("pvClass").textContent = (elClassFieldMode.value === "auto" || isAutoFill) ? clsName : "";
+    document.getElementById("pvSubject").textContent = subjName;
+    document.getElementById("pvDate").textContent = elDate.value || "";
+    document.getElementById("pvTotalQ").textContent = `TOTAL QUESTIONS: ${numQ}`;
+    document.getElementById("pvKeyLegend").textContent = getLegend(mode);
+
+    // Roll Grid
+    let rollHtml = '<div class="omr-roll-boxes">';
+    for (let d = 0; d < digits; d++) {
+      rollHtml += `<div class="omr-roll-digit-box">${isAutoFill ? ("600001"[d] || "0") : ""}</div>`;
+    }
+    rollHtml += '</div>';
+    for (let r = 0; r < 10; r++) {
+      rollHtml += '<div class="omr-roll-bubble-row">';
+      for (let d = 0; d < digits; d++) {
+        rollHtml += `<div class="omr-roll-b"><div class="omr-roll-circle">${r}</div></div>`;
+      }
+      rollHtml += '</div>';
+    }
+    document.getElementById("pvRollGrid").innerHTML = rollHtml;
+
+    // Bubble Grid
+    const rowsPerCol = Math.ceil(numQ / nCols);
+    const gridEl = document.getElementById("pvBubbleGrid");
+    gridEl.style.gridTemplateColumns = `repeat(${nCols}, minmax(0, 1fr))`;
+
+    let colsHtml = "";
+    for (let c = 0; c < nCols; c++) {
+      const startQ = c * rowsPerCol + 1;
+      const endQ = Math.min(numQ, (c + 1) * rowsPerCol);
+      if (startQ > numQ) break;
+      colsHtml += `<div class="omr-col-card"><div class="omr-col-hdr"><div class="omr-q-num">Q#</div><div class="omr-b-wrap">${bubbles.map(b => `<span>${b}</span>`).join("")}</div></div>`;
+      for (let q = startQ; q <= endQ; q++) {
+        colsHtml += `<div class="omr-q-row"><div class="omr-q-num">${q}.</div><div class="omr-b-wrap">${bubbles.map(b => `<span class="omr-b-circle">${b}</span>`).join("")}</div></div>`;
+      }
+      colsHtml += "</div>";
+    }
+    gridEl.innerHTML = colsHtml;
+  }
+
+  document.querySelectorAll(".q-preset-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      elNumQ.value = btn.dataset.q;
+      elMarks.value = btn.dataset.q;
+      document.querySelectorAll(".q-preset-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderPreview();
+    });
+  });
+
+  [elClass, elSubject, elTitle, elDate, elSet, elMarks, elNumQ, elBubbleMode, elStudentMode, elClassFieldMode, elPaperSize, elRollDigits].forEach(el => {
+    if (el) {
+      el.addEventListener("input", renderPreview);
+      el.addEventListener("change", renderPreview);
+    }
+  });
+
+  function submitDownload(actionUrl) {
+    const srcForm = document.getElementById("omrConfigForm");
+    const proxy = document.getElementById("omrDownloadProxy");
+    proxy.action = actionUrl;
+    proxy.innerHTML = "";
+    const fd = new FormData(srcForm);
+    for (const [k, v] of fd.entries()) {
+      const inp = document.createElement("input");
+      inp.type = "hidden";
+      inp.name = k;
+      inp.value = v;
+      proxy.appendChild(inp);
+    }
+    proxy.submit();
+  }
+
+  document.getElementById("btnDownloadOmrPdf").addEventListener("click", () => submitDownload("{% url 'omr_download_pdf' %}"));
+  document.getElementById("btnDownloadOmrDocx").addEventListener("click", () => submitDownload("{% url 'omr_download_docx' %}"));
+
+  renderPreview();
+})();
+</script>
+{% endblock %}

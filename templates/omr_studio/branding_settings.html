@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}School & Testing Agency Branding{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h4 class="fw-bold mb-0"><i class="fas fa-stamp text-primary me-2"></i>School &amp; Testing Agency Branding Profile</h4>
+      <div class="small text-muted">Customize School Name, Logo, Subtitle, Accent Color &amp; Instructions across all OMR Sheets, Question Papers &amp; Entry Test Roll Number Slips.</div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'omr_studio_hub' %}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left me-1"></i> Back to Studio Hub</a>
+      <form method="post" class="d-inline" onsubmit="return confirm('Reset custom overrides and sync directly from School Profile?');">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="reset_to_school">
+        <button type="submit" class="btn btn-outline-warning btn-sm fw-semibold text-dark">
+          <i class="fas fa-sync-alt me-1"></i> Sync From School Profile
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Live Header Preview -->
+  <div class="card mb-4 border-primary border-opacity-25 shadow-sm">
+    <div class="card-header bg-light small fw-bold text-uppercase text-muted">
+      <i class="fas fa-eye me-1 text-primary"></i> Live Institutional Header Preview (Used on PDF, DOCX, OMR &amp; Roll Slips)
+    </div>
+    <div class="card-body p-3">
+      <div style="border: 2px solid {{ branding.accent_color }}; border-radius: 6px; overflow: hidden; max-width: 820px; margin: 0 auto;">
+        <div class="d-flex align-items-center justify-content-between px-3 py-2" style="background: #f8fafc;">
+          <div style="width: 68px; text-align: center;">
+            {% if branding.logo_url %}
+              <img src="{{ branding.logo_url }}" alt="Primary Logo" style="width: 58px; height: 58px; object-fit: contain;">
+            {% endif %}
+          </div>
+          <div class="text-center flex-grow-1 px-2">
+            <div class="fw-bold text-uppercase" style="font-size: 1.15rem; color: {{ branding.accent_color }};">{{ branding.name }}</div>
+            <div class="small text-muted">{{ branding.subtitle }}</div>
+            <div style="font-size: 0.74rem; color: #64748b;">{{ branding.address }}{% if branding.contact %} &bull; {{ branding.contact }}{% endif %}</div>
+          </div>
+          <div style="width: 68px; text-align: center;">
+            {% if branding.secondary_logo_url %}
+              <img src="{{ branding.secondary_logo_url }}" alt="Secondary Logo" style="width: 58px; height: 58px; object-fit: contain;">
+            {% endif %}
+          </div>
+        </div>
+        <div class="text-center text-white fw-bold py-1 px-2" style="background: {{ branding.accent_color }}; font-size: 0.82rem; letter-spacing: 0.4px;">
+          OMR OBJECTIVE ANSWER SHEET &bull; ENTRY TEST ROLL NUMBER SLIP &bull; OFFICIAL QUESTION PAPER
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Form -->
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+          <div class="card-header fw-bold"><i class="fas fa-school me-2 text-primary"></i>Organization / School Identity</div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label small fw-bold">School / Testing Agency Name <span class="text-muted fw-normal">(Leave blank to auto-use School Profile: "{{ school_setting.name|default:'School' }}")</span></label>
+              <input type="text" name="organization_name" class="form-control" value="{{ profile.organization_name }}" placeholder="{{ school_setting.name|default:'e.g. Kohisar Model School & College' }}">
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Subtitle / Tagline</label>
+              <input type="text" name="subtitle" class="form-control" value="{{ profile.subtitle }}" placeholder="Excellence in Education | Examination & Testing Wing">
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-md-7">
+                <label class="form-label small fw-bold">Address Line <span class="text-muted fw-normal">(Optional Override)</span></label>
+                <input type="text" name="address_line" class="form-control" value="{{ profile.address_line }}" placeholder="{{ school_setting.address|default:'Main Campus Address' }}">
+              </div>
+              <div class="col-md-5">
+                <label class="form-label small fw-bold">Contact / Phone <span class="text-muted fw-normal">(Optional Override)</span></label>
+                <input type="text" name="contact_line" class="form-control" value="{{ profile.contact_line }}" placeholder="{{ school_setting.contact|default:'+92 300 0000000' }}">
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-md-4">
+                <label class="form-label small fw-bold">Theme Accent Color</label>
+                <select name="accent_color" class="form-select">
+                  {% for hex_code, lbl in accent_choices %}
+                    <option value="{{ hex_code }}" {% if profile.accent_color == hex_code %}selected{% endif %}>{{ lbl }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-bold">Controller Signature Label</label>
+                <input type="text" name="controller_title" class="form-control" value="{{ profile.controller_title }}">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-bold">Watermark Text <span class="text-muted fw-normal">(Optional)</span></label>
+                <input type="text" name="watermark_text" class="form-control" value="{{ profile.watermark_text }}" placeholder="e.g. KMS OFFICIAL">
+              </div>
+            </div>
+
+            <div class="row g-3 mt-1 pt-2 border-top">
+              <div class="col-md-6">
+                <label class="form-label small fw-bold">Primary School / Agency Logo (Left)</label>
+                <input type="file" name="logo" class="form-control form-control-sm" accept="image/*">
+                <div class="form-text">Leave blank to auto-use School Profile logo.</div>
+                {% if profile.logo %}
+                <div class="form-check mt-1">
+                  <input class="form-check-input" type="checkbox" name="clear_logo" value="1" id="clearLogoChk">
+                  <label class="form-check-label small text-danger" for="clearLogoChk">Remove custom logo (fallback to School logo)</label>
+                </div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-bold">Secondary Seal / Board Emblem (Right - Optional)</label>
+                <input type="file" name="secondary_logo" class="form-control form-control-sm" accept="image/*">
+                {% if profile.secondary_logo %}
+                <div class="form-check mt-1">
+                  <input class="form-check-input" type="checkbox" name="clear_secondary_logo" value="1" id="clearSecLogoChk">
+                  <label class="form-check-label small text-danger" for="clearSecLogoChk">Remove secondary logo</label>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+          <div class="card-header fw-bold"><i class="fas fa-list-ol me-2 text-warning"></i>Default Printed Instructions</div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label small fw-bold">OMR Bubble Sheet Marking Instructions</label>
+              <textarea name="default_omr_instructions" rows="3" class="form-control form-control-sm">{{ profile.default_omr_instructions }}</textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Entry Test Roll Number Slip Instructions (One per line)</label>
+              <textarea name="default_slip_instructions" rows="7" class="form-control form-control-sm">{{ profile.default_slip_instructions }}</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 fw-bold">
+              <i class="fas fa-save me-1"></i> Save Branding Profile
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

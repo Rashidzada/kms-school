@@ -1,0 +1,672 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Monthly Tests, Entry Tests & Roll Number Slips{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <!-- Header & Batch Selector -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h4 class="fw-bold mb-0"><i class="fas fa-id-card-alt text-warning me-2"></i>Monthly Tests, Entry Tests, Roll Numbers &amp; OMR Slips</h4>
+      <div class="small text-muted">Use the exact same easy workflow for <strong>Existing School Students</strong> (Monthly / Weekly / Term Tests) AND <strong>New Entry Test Applicants</strong> (Excel upload) &mdash; generate Sequential or Random Roll Numbers, OMR Sheets &amp; Roll Number Slips.</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-info text-dark btn-sm fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#batchModal" onclick="resetBatchModal('monthly_test')">
+        <i class="fas fa-school me-1"></i> + New Monthly / Class Test (Existing Students)
+      </button>
+      <button type="button" class="btn btn-primary btn-sm fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#batchModal" onclick="resetBatchModal('entry_test')">
+        <i class="fas fa-user-plus me-1"></i> + New Entry Test (New Students)
+      </button>
+      <a href="{% url 'testing_profile_settings' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-stamp me-1"></i> School Name / Logo
+      </a>
+    </div>
+  </div>
+
+  <!-- Batch Tabs Strip -->
+  {% if batches %}
+  <div class="card mb-3 border-0 shadow-sm">
+    <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center gap-2">
+      <span class="small fw-bold text-muted"><i class="fas fa-folder-open text-warning me-1"></i>Entry Test Drives:</span>
+      {% for b in batches %}
+        <a href="{% url 'entry_test_batch' b.id %}" class="btn btn-sm {% if active_batch and active_batch.id == b.id %}btn-dark fw-bold{% else %}btn-outline-secondary{% endif %} py-1 px-3">
+          {{ b.name }} <span class="badge bg-warning text-dark ms-1">{{ b.c_total }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if active_batch %}
+  <!-- ACTIVE BATCH ACTION HUB -->
+  <div class="card border-primary border-opacity-25 shadow-sm mb-3">
+    <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+      <div>
+        <span class="fw-bold fs-6">{{ active_batch.name }}</span>
+        <span class="badge {% if active_batch.batch_type == 'entry_test' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %} ms-2">{{ active_batch.get_batch_type_display }}</span>
+        <span class="badge bg-light text-dark ms-1">{{ active_batch.class_label }}</span>
+        {% if active_batch.test_date %}
+          <span class="badge bg-secondary ms-1"><i class="fas fa-calendar me-1"></i>{{ active_batch.test_date|date:"d M Y" }} &bull; {{ active_batch.test_time }}</span>
+        {% endif %}
+        {% if active_batch.linked_paper %}
+          <span class="badge bg-success ms-1"><i class="fas fa-link me-1"></i>Linked Paper: {{ active_batch.linked_paper.title }}</span>
+        {% endif %}
+      </div>
+      <div class="d-flex gap-1">
+        <button type="button" class="btn btn-sm btn-outline-light" data-bs-toggle="modal" data-bs-target="#batchModal" onclick="loadEditBatchModal()">
+          <i class="fas fa-cog me-1"></i> Edit Batch Settings
+        </button>
+        <form method="post" action="{% url 'entry_batch_delete' active_batch.id %}" class="d-inline" onsubmit="return confirm('Delete this Entry Test Batch and all its candidates?');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card-body p-3">
+      <!-- 1. PRINTABLE TESTING-AGENCY DOWNLOAD BAR -->
+      <div class="d-flex flex-wrap align-items-center gap-2 pb-3 mb-3 border-bottom">
+        <span class="small fw-bold text-uppercase text-muted me-1"><i class="fas fa-print text-primary me-1"></i>Printable PDFs:</span>
+        <a href="{% url 'entry_batch_roll_slips_pdf' active_batch.id %}?per_page=2" class="btn btn-primary btn-sm fw-bold">
+          <i class="fas fa-id-badge me-1"></i> Roll Number Slips PDF (2/Page)
+        </a>
+        <a href="{% url 'entry_batch_roll_slips_pdf' active_batch.id %}?per_page=1" class="btn btn-outline-primary btn-sm fw-semibold">
+          <i class="fas fa-file-pdf me-1"></i> Full-Page Roll Slips (1/Page)
+        </a>
+        <a href="{% url 'entry_batch_omr_sheets_pdf' active_batch.id %}" class="btn btn-success btn-sm fw-bold">
+          <i class="fas fa-dot-circle me-1"></i> Personalized OMR Sheets PDF
+        </a>
+        <a href="{% url 'entry_batch_omr_sheets_pdf' active_batch.id %}?pre_shade=1" class="btn btn-outline-success btn-sm fw-semibold" title="Pre-shades each student's roll number bubbles on OMR">
+          <i class="fas fa-check-circle me-1"></i> OMR (Pre-Shaded Roll Grid)
+        </a>
+        <a href="{% url 'entry_batch_combined_pack_pdf' active_batch.id %}" class="btn btn-dark btn-sm fw-bold">
+          <i class="fas fa-layer-group text-warning me-1"></i> Combined Slip + OMR Pack PDF
+        </a>
+        <a href="{% url 'entry_batch_attendance_pdf' active_batch.id %}" class="btn btn-outline-dark btn-sm fw-semibold">
+          <i class="fas fa-clipboard-list me-1"></i> Hall Attendance &amp; Seating PDF
+        </a>
+      </div>
+
+      <!-- 2. SMART ROLL NUMBER PATTERN & RANDOM GENERATOR -->
+      <div class="bg-light border rounded p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div class="fw-bold text-dark">
+            <i class="fas fa-magic text-primary me-1"></i> Entry Test Roll Number Pattern &amp; Random Generator
+            <span class="badge bg-white text-primary border ms-2 font-monospace" id="rollLivePreviewBadge">
+              Preview: {{ roll_preview|join:", " }}
+            </span>
+          </div>
+          <div class="d-flex flex-wrap gap-1">
+            <span class="small text-muted fw-bold me-1">Standard Presets:</span>
+            <button type="button" class="btn btn-xs btn-outline-dark py-0 px-2 js-roll-preset" data-mode="sequential" data-prefix="" data-digits="6" data-start="600001" data-min="600001" data-max="699999">Grade 6 (600001+)</button>
+            <button type="button" class="btn btn-xs btn-outline-dark py-0 px-2 js-roll-preset" data-mode="random" data-prefix="" data-digits="6" data-start="600001" data-min="600001" data-max="699999">Grade 6 Random (6-Digit)</button>
+            <button type="button" class="btn btn-xs btn-outline-dark py-0 px-2 js-roll-preset" data-mode="random" data-prefix="" data-digits="6" data-start="100001" data-min="100000" data-max="999999">Any 6-Digit Random</button>
+            <button type="button" class="btn btn-xs btn-outline-dark py-0 px-2 js-roll-preset" data-mode="sequential" data-prefix="26" data-digits="4" data-start="1001" data-min="1001" data-max="9999">Year+4 (261001+)</button>
+          </div>
+        </div>
+
+        <form method="post" action="{% url 'entry_batch_generate_rolls' active_batch.id %}" id="rollEngineForm">
+          {% csrf_token %}
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label small fw-bold mb-1">Roll Number Mode</label>
+              <select name="roll_mode" id="reMode" class="form-select form-select-sm fw-bold">
+                <option value="sequential" {% if active_batch.roll_mode == "sequential" %}selected{% endif %}>Auto-Sequential Pattern</option>
+                <option value="random" {% if active_batch.roll_mode == "random" %}selected{% endif %}>Random Unique Roll Numbers</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Standard Size (Digits)</label>
+              <select name="roll_digit_length" id="reDigits" class="form-select form-select-sm">
+                <option value="4" {% if active_batch.roll_digit_length == 4 %}selected{% endif %}>4 Digits</option>
+                <option value="5" {% if active_batch.roll_digit_length == 5 %}selected{% endif %}>5 Digits</option>
+                <option value="6" {% if active_batch.roll_digit_length == 6 %}selected{% endif %}>6 Digits (Standard)</option>
+                <option value="7" {% if active_batch.roll_digit_length == 7 %}selected{% endif %}>7 Digits</option>
+                <option value="8" {% if active_batch.roll_digit_length == 8 %}selected{% endif %}>8 Digits</option>
+              </select>
+            </div>
+            <div class="col-md-1">
+              <label class="form-label small fw-bold mb-1">Prefix</label>
+              <input type="text" name="roll_prefix" id="rePrefix" class="form-control form-control-sm font-monospace" value="{{ active_batch.roll_prefix }}" placeholder="e.g. 60">
+            </div>
+            <div class="col-md-2" id="reStartWrap">
+              <label class="form-label small fw-bold mb-1">Start Number</label>
+              <input type="number" name="roll_start_number" id="reStart" class="form-control form-control-sm font-monospace fw-bold" value="{{ active_batch.roll_start_number }}">
+            </div>
+            <div class="col-md-2 d-none" id="reMinWrap">
+              <label class="form-label small fw-bold mb-1">Random Min</label>
+              <input type="number" name="roll_random_min" id="reMin" class="form-control form-control-sm font-monospace" value="{{ active_batch.roll_random_min }}">
+            </div>
+            <div class="col-md-2 d-none" id="reMaxWrap">
+              <label class="form-label small fw-bold mb-1">Random Max</label>
+              <input type="number" name="roll_random_max" id="reMax" class="form-control form-control-sm font-monospace" value="{{ active_batch.roll_random_max }}">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Hall Capacity</label>
+              <input type="number" name="room_capacity" class="form-control form-control-sm" min="5" max="200" value="{{ active_batch.room_capacity }}">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold mb-1">Booklet Sets</label>
+              <input type="text" name="default_booklet_sets" class="form-control form-control-sm" value="{{ active_batch.default_booklet_sets }}">
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top">
+            <div class="d-flex flex-wrap gap-3">
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" name="overwrite_existing" value="1" id="chkOverwriteRolls">
+                <label class="form-check-label small fw-semibold" for="chkOverwriteRolls">Re-generate ALL existing Roll Numbers</label>
+              </div>
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" name="assign_halls" value="1" id="chkAssignHalls" checked>
+                <label class="form-check-label small" for="chkAssignHalls">Auto-Assign Halls &amp; Seats</label>
+              </div>
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" name="assign_sets" value="1" id="chkAssignSets" checked>
+                <label class="form-check-label small" for="chkAssignSets">Rotate Paper Sets (A/B/C/D)</label>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-warning btn-sm fw-bold text-dark px-3 shadow-sm">
+              <i class="fas fa-bolt me-1"></i> Generate Roll Numbers, Halls &amp; Sets
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANDIDATES MANAGEMENT BAR & TABLE -->
+  <div class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-bold"><i class="fas fa-users text-primary me-1"></i>Test Students ({{ candidates|length }})</span>
+        {% if existing_count %}<span class="badge bg-info-subtle text-primary border">{{ existing_count }} School</span>{% endif %}
+        {% if new_count %}<span class="badge bg-warning-subtle text-dark border">{{ new_count }} New</span>{% endif %}
+        <form method="get" class="d-flex flex-wrap gap-1">
+          <select name="class_level" class="form-select form-select-sm" style="width:130px;" onchange="this.form.submit()">
+            <option value="">All Classes</option>
+            {% for c in classes %}<option value="{{ c.id }}" {% if class_filter == c.id|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+          </select>
+          <select name="hall" class="form-select form-select-sm" style="width:110px;" onchange="this.form.submit()">
+            <option value="">All Halls</option>
+            {% for h in halls_list %}<option value="{{ h }}" {% if hall_filter == h %}selected{% endif %}>{{ h }}</option>{% endfor %}
+          </select>
+          <input type="text" name="q" class="form-control form-control-sm" style="width:180px;" value="{{ q_search }}" placeholder="Search Roll / Name...">
+          <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fas fa-search"></i></button>
+        </form>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-info text-dark btn-sm fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#pullSchoolStudentsModal">
+          <i class="fas fa-school me-1"></i> Load Existing School Students
+        </button>
+        <button type="button" class="btn btn-success btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#uploadExcelModal">
+          <i class="fas fa-file-excel me-1"></i> Upload New from Excel
+        </button>
+        <a href="{% url 'entry_candidates_export_excel' active_batch.id %}" class="btn btn-outline-success btn-sm fw-semibold">
+          <i class="fas fa-download me-1"></i> Export Excel
+        </a>
+        <button type="button" class="btn btn-primary btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#addCandidateModal" onclick="resetCandidateModal()">
+          <i class="fas fa-user-plus me-1"></i> Add Manually
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover table-sm align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Roll No</th>
+            <th>Candidate Name</th>
+            <th>Father's Name</th>
+            <th>Applying Class</th>
+            <th>Hall / Seat</th>
+            <th>Booklet</th>
+            <th>Phone / B-Form</th>
+            <th>Status</th>
+            <th class="text-end">Slip / OMR / Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in candidates %}
+          <tr>
+            <td class="font-monospace fw-bold text-primary">{{ c.roll_number|default:"PENDING" }}</td>
+            <td class="fw-semibold">
+              {{ c.full_name }}
+              {% if c.source_type == "existing" %}
+                <span class="badge bg-info-subtle text-primary border ms-1" style="font-size:0.65rem;">School</span>
+              {% else %}
+                <span class="badge bg-warning-subtle text-dark border ms-1" style="font-size:0.65rem;">New</span>
+              {% endif %}
+            </td>
+            <td>{{ c.father_name }}</td>
+            <td><span class="badge bg-info-subtle text-dark border">{{ c.class_label }}</span></td>
+            <td class="small">{{ c.room_hall|default:"-" }} <span class="text-muted">{{ c.seat_no }}</span></td>
+            <td><span class="badge bg-warning-subtle text-dark border">{{ c.paper_set }}</span></td>
+            <td class="small text-muted">{{ c.phone|default:"-" }}{% if c.b_form_cnic %}<br><span style="font-size:0.72rem;">{{ c.b_form_cnic }}</span>{% endif %}</td>
+            <td><span class="badge bg-secondary-subtle text-dark">{{ c.get_status_display }}</span></td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'entry_batch_roll_slips_pdf' active_batch.id %}?candidate_id={{ c.id }}" class="btn btn-xs btn-outline-primary py-0 px-1" title="Download Roll Number Slip PDF"><i class="fas fa-id-badge"></i></a>
+              <a href="{% url 'entry_batch_omr_sheets_pdf' active_batch.id %}?candidate_id={{ c.id }}" class="btn btn-xs btn-outline-success py-0 px-1" title="Download Personalized OMR PDF"><i class="fas fa-dot-circle"></i></a>
+              <a href="{% url 'entry_batch_combined_pack_pdf' active_batch.id %}?candidate_id={{ c.id }}" class="btn btn-xs btn-outline-dark py-0 px-1" title="Combined Slip + OMR PDF"><i class="fas fa-layer-group"></i></a>
+              <form method="post" action="{% url 'entry_candidate_delete' active_batch.id c.id %}" class="d-inline" onsubmit="return confirm('Remove {{ c.full_name|escapejs }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-1" title="Delete"><i class="fas fa-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="9" class="text-center py-5 text-muted">
+              <i class="fas fa-users fa-2x text-primary mb-2 opacity-75"></i>
+              <div class="fw-semibold mb-1">No students added yet for "{{ active_batch.name }}".</div>
+              <div class="small mb-3">Choose how you want to add students &mdash; pull directly from your <strong>Existing School Classes</strong> or upload <strong>New Entry Test Applicants</strong> from Excel!</div>
+              <div class="d-flex flex-wrap justify-content-center gap-2">
+                <button type="button" class="btn btn-info text-dark btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#pullSchoolStudentsModal">
+                  <i class="fas fa-school me-1"></i> Load Existing School Students (by Class)
+                </button>
+                <button type="button" class="btn btn-success btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#uploadExcelModal">
+                  <i class="fas fa-file-excel me-1"></i> Upload New Entry Test Students (Excel)
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% else %}
+  <!-- EMPTY STATE: NO BATCH CREATED YET -->
+  <div class="card shadow-sm text-center py-5">
+    <div class="card-body">
+      <i class="fas fa-id-card-alt fa-3x text-warning mb-3"></i>
+      <h5 class="fw-bold">Start a Monthly / Class Test or Entry Test Drive</h5>
+      <p class="text-muted small mx-auto" style="max-width:560px;">
+        Run OMR tests for your <strong>Existing School Students</strong> (pull any class in 1 click!) OR create an <strong>Admission Entry Test</strong> (upload new applicants from Excel) &mdash; with Sequential or Random Roll Numbers, Roll Number Slips &amp; Personalized OMR Bubble Sheets!
+      </p>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <button type="button" class="btn btn-info text-dark fw-bold px-4" data-bs-toggle="modal" data-bs-target="#batchModal" onclick="resetBatchModal('monthly_test')">
+          <i class="fas fa-school me-1"></i> Create Monthly / Class Test (Existing Students)
+        </button>
+        <button type="button" class="btn btn-primary fw-bold px-4" data-bs-toggle="modal" data-bs-target="#batchModal" onclick="resetBatchModal('entry_test')">
+          <i class="fas fa-user-plus me-1"></i> Create Entry Test Batch (New Students)
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- MODAL: CREATE / EDIT ENTRY TEST BATCH -->
+<div class="modal fade" id="batchModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <form method="post" action="{% url 'entry_batch_save' %}" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="batch_id" id="bmBatchId" value="">
+      <div class="modal-header bg-dark text-white py-2">
+        <h6 class="modal-title fw-bold" id="bmTitle"><i class="fas fa-plus-circle me-1"></i> Create Entry Test Batch</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-md-5">
+            <label class="form-label small fw-bold mb-1">Test / Batch Name *</label>
+            <input type="text" name="name" id="bmName" class="form-control form-control-sm" value="Admission Entry Test 2026 - Class 6" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold mb-1">Test Type (Existing vs New Students)</label>
+            <select name="batch_type" id="bmBatchType" class="form-select form-select-sm fw-semibold" onchange="toggleAutoPullExisting()">
+              <option value="monthly_test">Monthly / Weekly Test (Existing School Students)</option>
+              <option value="term_exam">Mid-Term / Annual Exam (Existing School Students)</option>
+              <option value="entry_test" selected>New Admission / Entry Test (New Applicants)</option>
+              <option value="scholarship">Scholarship / Open Test (Existing + New)</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">Target Class / Grade</label>
+            <select name="target_class" id="bmClass" class="form-select form-select-sm">
+              <option value="">Multi-Class</option>
+              {% for c in classes %}<option value="{{ c.id }}" {% if "6" in c.name %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-6">
+            <label class="form-label small fw-bold mb-1">Linked Question Paper (Auto-Shows Portions &amp; Marks)</label>
+            <select name="linked_paper" id="bmPaper" class="form-select form-select-sm">
+              <option value="">-- Optional --</option>
+              {% for p in papers %}<option value="{{ p.id }}">{{ p.title }} ({{ p.class_label }} · {{ p.paper_set }})</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6 d-flex align-items-end">
+            <div class="alert alert-info py-1 px-2 mb-0 w-100 small d-none" id="bmAutoPullBox">
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" name="pull_existing_now" value="1" id="bmPullNowChk" checked>
+                <label class="form-check-label fw-bold" for="bmPullNowChk">Auto-load all active students of Target Class now</label>
+              </div>
+              <input type="hidden" name="existing_roll_strategy" value="keep_school">
+            </div>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">Test Date</label>
+            <input type="date" name="test_date" id="bmDate" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">Reporting Time</label>
+            <input type="text" name="reporting_time" id="bmReportTime" class="form-control form-control-sm" value="08:30 AM">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">Test Time</label>
+            <input type="text" name="test_time" id="bmTestTime" class="form-control form-control-sm" value="09:00 AM - 10:30 AM">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">Hall Capacity</label>
+            <input type="number" name="room_capacity" id="bmCap" class="form-control form-control-sm" value="30">
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-bold mb-1">Examination Venue / Center Name</label>
+          <input type="text" name="test_venue" id="bmVenue" class="form-control form-control-sm" value="Main Campus Examination Hall">
+        </div>
+        <div class="row g-2">
+          <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">Roll Number Mode</label>
+            <select name="roll_mode" id="bmRollMode" class="form-select form-select-sm">
+              <option value="sequential">Auto-Sequential</option>
+              <option value="random">Random Unique</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">Standard Digits</label>
+            <select name="roll_digit_length" id="bmRollDigits" class="form-select form-select-sm">
+              <option value="4">4 Digits</option>
+              <option value="5">5 Digits</option>
+              <option value="6" selected>6 Digits (Standard)</option>
+              <option value="7">7 Digits</option>
+              <option value="8">8 Digits</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">OMR Questions</label>
+            <input type="number" name="omr_num_questions" id="bmOmrQ" class="form-control form-control-sm" value="100">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">OMR Bubble Mode</label>
+            <select name="omr_bubble_mode" id="bmOmrBubble" class="form-select form-select-sm">
+              <option value="4">4 Options (A-D)</option>
+              <option value="5">5 Options (A-E)</option>
+              <option value="6">6 Options (A-D, N, All)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary fw-bold">Save Entry Test Batch</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if active_batch %}
+<!-- MODAL: LOAD EXISTING SCHOOL STUDENTS (BY CLASS / SECTION) -->
+<div class="modal fade" id="pullSchoolStudentsModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <form method="post" action="{% url 'entry_candidates_pull_school_students' active_batch.id %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header bg-info text-dark py-2">
+        <h6 class="modal-title fw-bold"><i class="fas fa-school me-1"></i> Load Existing School Students into "{{ active_batch.name }}"</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-light border small py-2 mb-3">
+          Select one or more <strong>School Classes</strong> below to pull all active enrolled students (with their Name, Father's Name, Photo, Class &amp; Roll No) directly into this test! Already-added students are skipped automatically.
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <label class="form-label small fw-bold mb-0">Select School Class(es) *</label>
+          <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" onclick="document.querySelectorAll('.pull-cls-chk').forEach(c => c.checked = true)">Select All Classes</button>
+        </div>
+        <div class="row g-2 mb-3 border rounded p-2 bg-light" style="max-height:200px;overflow-y:auto;">
+          {% for c in class_student_counts %}
+          <div class="col-6 col-md-4">
+            <label class="d-flex align-items-center justify-content-between border rounded bg-white px-2 py-1 small" style="cursor:pointer;">
+              <span>
+                <input type="checkbox" name="class_ids" value="{{ c.id }}" class="form-check-input me-1 pull-cls-chk" {% if active_batch.target_class_id == c.id %}checked{% endif %}>
+                <strong>{{ c.name }}</strong>
+              </span>
+              <span class="badge {% if c.active_students %}bg-primary{% else %}bg-secondary{% endif %}">{{ c.active_students }}</span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-5">
+            <label class="form-label small fw-bold mb-1">Optional Section Filter</label>
+            <select name="section_id" class="form-select form-select-sm">
+              <option value="">All Sections</option>
+              {% for sec in sections %}
+                <option value="{{ sec.id }}">{{ sec.class_level.name }} — Section {{ sec.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small fw-bold mb-1">Roll Number Option for Loaded School Students</label>
+            <select name="roll_strategy" class="form-select form-select-sm fw-semibold">
+              <option value="keep_school" selected>Keep Existing School Roll Numbers (Recommended for Monthly Tests)</option>
+              <option value="auto_batch">Generate Fresh Test Roll Numbers (Sequential / Random Pattern)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="assign_halls" value="1" id="pullHallsChk" checked>
+            <label class="form-check-label small" for="pullHallsChk">Auto-assign Exam Halls &amp; Seat Numbers</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="assign_sets" value="1" id="pullSetsChk" checked>
+            <label class="form-check-label small" for="pullSetsChk">Rotate Paper Booklet Sets (A/B/C/D)</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold"><i class="fas fa-download me-1"></i> Load Selected School Students</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: UPLOAD STUDENTS FROM EXCEL -->
+<div class="modal fade" id="uploadExcelModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="post" action="{% url 'entry_candidates_upload_excel' active_batch.id %}" enctype="multipart/form-data" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header bg-success text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="fas fa-file-excel me-1"></i> Upload Entry Test Students from Excel (.xlsx)</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-light border small mb-3">
+          <strong>Easy 2-Step Excel Import:</strong><br>
+          1. Download our ready-made Entry Test Excel template (includes Applying Class, Candidate Name, Father Name, B-Form, Phone, Previous School).<br>
+          2. Fill your students and upload below — Roll Numbers, Halls &amp; Booklet Sets will be created automatically!
+          <div class="mt-2">
+            <a href="{% url 'entry_candidates_template_excel_batch' active_batch.id %}" class="btn btn-outline-success btn-sm fw-bold">
+              <i class="fas fa-download me-1"></i> Download Entry Test Excel Template (.xlsx)
+            </a>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-bold">Select Excel Workbook (.xlsx) *</label>
+          <input type="file" name="excel_file" class="form-control form-control-sm" accept=".xlsx" required>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="auto_assign_rolls" value="1" id="chkUploadAutoRoll" checked>
+          <label class="form-check-label small fw-semibold" for="chkUploadAutoRoll">Automatically assign Roll Numbers, Halls &amp; Paper Sets right after upload</label>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-success fw-bold">Upload &amp; Save Candidates</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: ADD SINGLE CANDIDATE -->
+<div class="modal fade" id="addCandidateModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <form method="post" action="{% url 'entry_candidate_save' active_batch.id %}" enctype="multipart/form-data" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header bg-primary text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="fas fa-user-plus me-1"></i> Register Entry Test Candidate</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-md-4"><label class="form-label small fw-bold mb-1">Candidate Name *</label><input type="text" name="full_name" class="form-control form-control-sm" required></div>
+          <div class="col-md-4"><label class="form-label small fw-bold mb-1">Father's Name *</label><input type="text" name="father_name" class="form-control form-control-sm" required></div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold mb-1">Applying Class</label>
+            <select name="applying_class" class="form-select form-select-sm">
+              {% for c in classes %}<option value="{{ c.id }}" {% if active_batch.target_class_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-3"><label class="form-label small fw-bold mb-1">Gender</label><select name="gender" class="form-select form-select-sm"><option value="Male">Male</option><option value="Female">Female</option></select></div>
+          <div class="col-md-3"><label class="form-label small fw-bold mb-1">B-Form / CNIC</label><input type="text" name="b_form_cnic" class="form-control form-control-sm" placeholder="15602-1234567-1"></div>
+          <div class="col-md-3"><label class="form-label small fw-bold mb-1">Phone / Mobile</label><input type="text" name="phone" class="form-control form-control-sm" placeholder="0300-1234567"></div>
+          <div class="col-md-3"><label class="form-label small fw-bold mb-1">Roll No <span class="text-muted fw-normal">(Blank=Auto)</span></label><input type="text" name="roll_number" class="form-control form-control-sm font-monospace"></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-md-5"><label class="form-label small fw-bold mb-1">Previous School</label><input type="text" name="previous_school" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-bold mb-1">Address</label><input type="text" name="address" class="form-control form-control-sm"></div>
+          <div class="col-md-3"><label class="form-label small fw-bold mb-1">Photo (Optional)</label><input type="file" name="photo" class="form-control form-control-sm" accept="image/*"></div>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary fw-bold">Save Candidate</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<script>
+function toggleAutoPullExisting() {
+  const btype = document.getElementById("bmBatchType").value;
+  const isNewModal = !document.getElementById("bmBatchId").value;
+  const showAuto = isNewModal && (btype === "monthly_test" || btype === "term_exam");
+  document.getElementById("bmAutoPullBox").classList.toggle("d-none", !showAuto);
+}
+function resetBatchModal(presetType) {
+  document.getElementById("bmBatchId").value = "";
+  const btSel = document.getElementById("bmBatchType");
+  if (presetType) {
+    btSel.value = presetType;
+    if (presetType === "monthly_test") {
+      document.getElementById("bmName").value = "Monthly Objective Test - Class 8";
+      document.getElementById("bmTitle").innerHTML = '<i class="fas fa-school me-1"></i> Create Monthly / Class Test (Existing School Students)';
+    } else {
+      document.getElementById("bmName").value = "Admission Entry Test 2026 - Class 6";
+      document.getElementById("bmTitle").innerHTML = '<i class="fas fa-user-plus me-1"></i> Create New Entry Test Batch';
+    }
+  } else {
+    document.getElementById("bmTitle").innerHTML = '<i class="fas fa-plus-circle me-1"></i> Create Test Batch';
+  }
+  toggleAutoPullExisting();
+}
+{% if active_batch %}
+function loadEditBatchModal() {
+  document.getElementById("bmBatchId").value = "{{ active_batch.id }}";
+  document.getElementById("bmTitle").innerHTML = '<i class="fas fa-cog me-1"></i> Edit Test Batch Settings';
+  document.getElementById("bmName").value = "{{ active_batch.name|escapejs }}";
+  document.getElementById("bmBatchType").value = "{{ active_batch.batch_type }}";
+  toggleAutoPullExisting();
+  document.getElementById("bmClass").value = "{{ active_batch.target_class_id|default:'' }}";
+  document.getElementById("bmPaper").value = "{{ active_batch.linked_paper_id|default:'' }}";
+  document.getElementById("bmDate").value = "{% if active_batch.test_date %}{{ active_batch.test_date|date:'Y-m-d' }}{% endif %}";
+  document.getElementById("bmReportTime").value = "{{ active_batch.reporting_time|escapejs }}";
+  document.getElementById("bmTestTime").value = "{{ active_batch.test_time|escapejs }}";
+  document.getElementById("bmCap").value = "{{ active_batch.room_capacity }}";
+  document.getElementById("bmVenue").value = "{{ active_batch.test_venue|escapejs }}";
+  document.getElementById("bmRollMode").value = "{{ active_batch.roll_mode }}";
+  document.getElementById("bmRollDigits").value = "{{ active_batch.roll_digit_length }}";
+  document.getElementById("bmOmrQ").value = "{{ active_batch.omr_num_questions }}";
+  document.getElementById("bmOmrBubble").value = "{{ active_batch.omr_bubble_mode }}";
+}
+
+function resetCandidateModal() {}
+
+(function() {
+  const reMode = document.getElementById("reMode");
+  const reDigits = document.getElementById("reDigits");
+  const rePrefix = document.getElementById("rePrefix");
+  const reStart = document.getElementById("reStart");
+  const reMin = document.getElementById("reMin");
+  const reMax = document.getElementById("reMax");
+  const startWrap = document.getElementById("reStartWrap");
+  const minWrap = document.getElementById("reMinWrap");
+  const maxWrap = document.getElementById("reMaxWrap");
+  const pvBadge = document.getElementById("rollLivePreviewBadge");
+
+  function updateRollEngineUI() {
+    const isRand = reMode.value === "random";
+    startWrap.classList.toggle("d-none", isRand);
+    minWrap.classList.toggle("d-none", !isRand);
+    maxWrap.classList.toggle("d-none", !isRand);
+
+    const digits = parseInt(reDigits.value || "6", 10);
+    const pfx = (rePrefix.value || "").trim();
+    const samples = [];
+    if (isRand) {
+      const lo = parseInt(reMin.value || "600001", 10);
+      const hi = Math.max(lo + 50, parseInt(reMax.value || "699999", 10));
+      const span = hi - lo;
+      [0.13, 0.47, 0.82, 0.29].forEach(f => {
+        const n = Math.floor(lo + f * span);
+        samples.push(pfx + String(n).padStart(digits, "0"));
+      });
+    } else {
+      const st = parseInt(reStart.value || "600001", 10);
+      for (let i = 0; i < 4; i++) {
+        samples.push(pfx + String(st + i).padStart(digits, "0"));
+      }
+    }
+    pvBadge.textContent = "Preview: " + samples.join(", ") + "...";
+  }
+
+  [reMode, reDigits, rePrefix, reStart, reMin, reMax].forEach(el => {
+    if (el) {
+      el.addEventListener("input", updateRollEngineUI);
+      el.addEventListener("change", updateRollEngineUI);
+    }
+  });
+
+  document.querySelectorAll(".js-roll-preset").forEach(btn => {
+    btn.addEventListener("click", () => {
+      reMode.value = btn.dataset.mode;
+      rePrefix.value = btn.dataset.prefix;
+      reDigits.value = btn.dataset.digits;
+      reStart.value = btn.dataset.start;
+      reMin.value = btn.dataset.min;
+      reMax.value = btn.dataset.max;
+      updateRollEngineUI();
+    });
+  });
+
+  updateRollEngineUI();
+})();
+{% endif %}
+</script>
+{% endblock %}

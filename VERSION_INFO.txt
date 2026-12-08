@@ -1,0 +1,49 @@
+================================================================================
+KOHISAR MODEL SCHOOL & COLLEGE (KMS) — SCHOOL MANAGEMENT SYSTEM
+================================================================================
+Release Version : v3.5 (08 December 2026 — OMR, Paper & Entry Test Edition)
+Release Date    : 08 December 2026
+Git Branch      : main (https://github.com/Rashidzada/kms-school)
+ZIP Package     : KMS_School_Management_System_08_Dec_2026_OMR_Paper_EntryTest_v3.5.zip
+
+WHAT IS NEW IN THIS VERSION (v3.5 — 08 Dec 2026):
+--------------------------------------------------------------------------------
+1. OMR Bubble Sheet Studio (/omr-studio/omr-builder/)
+   - Live interactive A4/Legal/Letter OMR sheet preview with 4 corner fiducial markers
+   - 5 to 200 questions with quick presets (25, 40, 50, 75, 100, 120, 150, 200 Qs)
+   - Bubble modes: 4 Options (A-D), 5 Options (A-E), 6 Options (A-D, None & All), True/False
+   - 4 to 8 digit vertical OMR Roll Number bubble grid (0-9)
+   - Blank Writable OR Auto-Filled from Existing School Classes / Entry Test Batches
+   - Exports Vector PDF & Editable Word DOCX + saves reusable OMR templates in PostgreSQL
+
+2. Paper Builder & Auto-Fit Studio (/omr-studio/papers/)
+   - Smart Auto-Fit layout engine (1 Page Front Only / 2 Pages Front & Back, 1 or 2 Cols)
+   - 6 Exports: Paper PDF, Paper DOCX, OMR PDF, OMR DOCX, Combined Paper+OMR PDF, Answer Key PDF
+   - Subject Portions / Sections builder (e.g. English, Maths, Science, GK portions)
+   - Bulk Paste Questions, Pull / Auto-Pick Random N Questions from Data Bank, Shuffle & Clone Set B/C/D
+   - 1-Click "Generate OMR / Pack for School Students" for any Existing School Class or Test Batch
+
+3. Master Question Data Bank (/omr-studio/question-bank/)
+   - Multi-subject, multi-class, portion-tagged Question Bank stored in PostgreSQL
+   - Full Import & Export: Excel (.xlsx), JSON backup, Printable PDF Booklet, Word DOCX Booklet
+   - 1-Click Starter Demo Questions & 1-Click Multi-Portion Paper Generator
+
+4. Monthly Tests (Existing Students) & Entry Tests (New Students) (/omr-studio/entry-test/)
+   - Pull Existing School Students by Class/Section in 1 click (keeps School Roll No or generates fresh Roll No)
+   - Upload New Entry Test Applicants from Excel (.xlsx) for any class (e.g. Grade 6)
+   - Smart Roll Number Generator: Auto-Sequential Pattern OR Random Unique Roll Numbers (4-8 digits)
+   - Auto Hall/Room & Seat Allocation + Anti-Cheating Booklet Set Rotation (Set A/B/C/D)
+   - Testing-Agency Printable PDFs: Roll Number Slips (2/page & 1/page with QR & Photo),
+     Personalized OMR Sheets (optional Pre-Shaded Roll Grid), Combined Slip+OMR Pack,
+     and Hall-wise Invigilator Attendance & Seating Plan PDF
+
+5. Changeable School & Testing Agency Branding (/omr-studio/branding/)
+   - Auto-syncs School Name, Logo, Address & Contact from School Profile
+   - Optional overrides for Testing Agency Name, Primary/Secondary Logo, Accent Color,
+     Controller Title, Watermark, and OMR / Roll Slip Instructions
+
+6. Includes all previous Dec 8 2026 updates:
+   - Automatic Roll Number re-serialization on delete & custom per-class serial patterns
+   - Per-class Exam Date Sheets auto-synced to Roll Number Slips & A4 Landscape Date Sheets
+   - Drag-and-drop & arrow subject reordering and swapping
+================================================================================

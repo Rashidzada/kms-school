@@ -1,0 +1,405 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Master Question Data Bank{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <!-- Header & Actions -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h4 class="fw-bold mb-0"><i class="fas fa-database text-primary me-2"></i>Master Question Data Bank</h4>
+      <div class="small text-muted">Multi-Subject &amp; Multi-Class Question Repository stored in PostgreSQL &bull; Import/Export Excel, JSON, PDF &amp; Word DOCX</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#addBankQuestionModal" onclick="resetBankModal()">
+        <i class="fas fa-plus me-1"></i> Add Question
+      </button>
+      <button type="button" class="btn btn-outline-dark btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#bankBulkPasteModal">
+        <i class="fas fa-paste me-1"></i> Bulk Paste
+      </button>
+      <button type="button" class="btn btn-success btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#bankImportModal">
+        <i class="fas fa-file-upload me-1"></i> Import Excel / JSON
+      </button>
+      <div class="dropdown">
+        <button class="btn btn-outline-primary btn-sm dropdown-toggle fw-bold" type="button" data-bs-toggle="dropdown">
+          <i class="fas fa-file-download me-1"></i> Export Bank
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+          <li><a class="dropdown-item" href="{% url 'question_bank_export' %}?format=excel&subject={{ filters.subject }}&class_level={{ filters.class_level }}&q={{ filters.q|urlencode }}"><i class="fas fa-file-excel text-success me-2"></i>Export Excel (.xlsx)</a></li>
+          <li><a class="dropdown-item" href="{% url 'question_bank_export' %}?format=json&subject={{ filters.subject }}&class_level={{ filters.class_level }}&q={{ filters.q|urlencode }}"><i class="fas fa-code text-warning me-2"></i>Export JSON (DB Backup)</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="{% url 'question_bank_export' %}?format=pdf&answers=1&subject={{ filters.subject }}&class_level={{ filters.class_level }}&q={{ filters.q|urlencode }}"><i class="fas fa-file-pdf text-danger me-2"></i>Export PDF Booklet (With Answers)</a></li>
+          <li><a class="dropdown-item" href="{% url 'question_bank_export' %}?format=pdf&answers=0&subject={{ filters.subject }}&class_level={{ filters.class_level }}&q={{ filters.q|urlencode }}"><i class="fas fa-file-pdf text-secondary me-2"></i>Export PDF Booklet (Questions Only)</a></li>
+          <li><a class="dropdown-item" href="{% url 'question_bank_export' %}?format=docx&answers=1&subject={{ filters.subject }}&class_level={{ filters.class_level }}&q={{ filters.q|urlencode }}"><i class="fas fa-file-word text-primary me-2"></i>Export Word DOCX Booklet</a></li>
+        </ul>
+      </div>
+      <form method="post" action="{% url 'question_bank_seed_starter' %}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-warning btn-sm fw-bold text-dark" title="Add 28 sample MCQs across 6 core subjects">
+          <i class="fas fa-magic me-1"></i> Load Starter Demo Questions
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Subject Breakdown Pills -->
+  <div class="card mb-3 border-0 shadow-sm">
+    <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center gap-2">
+      <a href="{% url 'question_bank_list' %}" class="badge text-decoration-none py-2 px-3 {% if not filters.subject %}bg-primary text-white{% else %}bg-light text-dark border{% endif %}">
+        All Subjects ({{ total_bank_count }})
+      </a>
+      {% for st in subject_stats %}
+        {% if st.subject__id %}
+          <a href="{% url 'question_bank_list' %}?subject={{ st.subject__id }}" class="badge text-decoration-none py-2 px-3 {% if filters.subject == st.subject__id|stringformat:'s' %}bg-primary text-white{% else %}bg-light text-dark border{% endif %}">
+            {{ st.subject__name }} <span class="ms-1 opacity-75">({{ st.total }})</span>
+          </a>
+        {% elif st.custom_subject %}
+          <a href="{% url 'question_bank_list' %}?subject=custom:{{ st.custom_subject|urlencode }}" class="badge text-decoration-none py-2 px-3 bg-light text-dark border">
+            {{ st.custom_subject }} <span class="ms-1 opacity-75">({{ st.total }})</span>
+          </a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="card mb-3 shadow-sm">
+    <div class="card-body py-2 px-3">
+      <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-2">
+          <label class="form-label small fw-bold mb-1">Subject</label>
+          <select name="subject" class="form-select form-select-sm">
+            <option value="">All Subjects</option>
+            {% for s in subjects %}
+              <option value="{{ s.id }}" {% if filters.subject == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-bold mb-1">Class / Grade</label>
+          <select name="class_level" class="form-select form-select-sm">
+            <option value="">All Classes</option>
+            {% for c in classes %}
+              <option value="{{ c.id }}" {% if filters.class_level == c.id|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-bold mb-1">Portion / Topic</label>
+          <input type="text" name="topic" class="form-control form-control-sm" value="{{ filters.topic }}" placeholder="e.g. Grammar">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-bold mb-1">Difficulty</label>
+          <select name="difficulty" class="form-select form-select-sm">
+            <option value="">All</option>
+            <option value="easy" {% if filters.difficulty == "easy" %}selected{% endif %}>Easy</option>
+            <option value="medium" {% if filters.difficulty == "medium" %}selected{% endif %}>Medium</option>
+            <option value="hard" {% if filters.difficulty == "hard" %}selected{% endif %}>Hard</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-bold mb-1">Search Statement</label>
+          <input type="text" name="q" class="form-control form-control-sm" value="{{ filters.q }}" placeholder="Keyword...">
+        </div>
+        <div class="col-md-1">
+          <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold"><i class="fas fa-search"></i></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Question Table + Create Paper from Selected -->
+  <form method="post" action="{% url 'question_bank_create_paper' %}" id="createPaperFromBankForm">
+    {% csrf_token %}
+    <div class="card shadow-sm">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fw-bold"><i class="fas fa-list me-1 text-primary"></i>Showing {{ items|length }} of {{ filtered_count }} Question(s)</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <input type="text" name="paper_title" class="form-control form-control-sm" style="width:210px;" placeholder="New Paper Title..." value="Entry Test Paper 2026">
+          <select name="paper_class" class="form-select form-select-sm" style="width:130px;">
+            <option value="">Auto Class</option>
+            {% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+          </select>
+          <input type="hidden" name="is_entry_test" value="1">
+          <button type="submit" class="btn btn-dark btn-sm fw-bold">
+            <i class="fas fa-file-signature text-warning me-1"></i> Generate Multi-Portion Paper from Selected
+          </button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th style="width:34px;" class="text-center">
+                <input type="checkbox" class="form-check-input" id="selectAllBankChk" onclick="document.querySelectorAll('.bank-row-chk').forEach(c => c.checked = this.checked)">
+              </th>
+              <th style="width:130px;">Subject &amp; Portion</th>
+              <th style="width:105px;">Class / Diff</th>
+              <th>Question Statement &amp; Options</th>
+              <th style="width:72px;" class="text-center">Answer</th>
+              <th style="width:86px;" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for it in items %}
+            <tr>
+              <td class="text-center">
+                <input type="checkbox" name="selected_ids" value="{{ it.id }}" class="form-check-input bank-row-chk">
+              </td>
+              <td>
+                <div class="fw-bold small text-primary">{{ it.subject_label }}</div>
+                {% if it.portion_topic %}<div class="badge bg-info-subtle text-info" style="font-size:0.7rem;">{{ it.portion_topic }}</div>{% endif %}
+              </td>
+              <td class="small">
+                <div>{{ it.class_label }}</div>
+                <span class="badge {% if it.difficulty == 'easy' %}bg-success-subtle text-success{% elif it.difficulty == 'hard' %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-dark{% endif %}" style="font-size:0.68rem;">{{ it.get_difficulty_display }}</span>
+              </td>
+              <td>
+                <div class="fw-semibold small">{{ it.statement }}</div>
+                {% if it.get_options_list %}
+                <div class="text-muted mt-1" style="font-size:0.76rem;">
+                  {% for lbl, txt in it.get_options_list %}
+                    <span class="me-2"><strong>({{ lbl }})</strong> {{ txt }}</span>
+                  {% endfor %}
+                </div>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                {% if it.correct_answer %}
+                  <span class="badge bg-success">{{ it.correct_answer }}</span>
+                {% else %}
+                  <span class="text-muted small">-</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1"
+                  onclick='editBankItem({{ it.id }}, "{{ it.subject_id|default:"" }}", "{{ it.custom_subject|escapejs }}", "{{ it.class_level_id|default:"" }}", "{{ it.portion_topic|escapejs }}", "{{ it.question_type }}", "{{ it.difficulty }}", "{{ it.statement|escapejs }}", "{{ it.option_a|escapejs }}", "{{ it.option_b|escapejs }}", "{{ it.option_c|escapejs }}", "{{ it.option_d|escapejs }}", "{{ it.correct_answer }}", "{{ it.marks }}", {{ it.include_none|yesno:"true,false" }}, {{ it.include_all|yesno:"true,false" }})'
+                  title="Edit"><i class="fas fa-pen"></i></button>
+                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" onclick="deleteBankItem({{ it.id }})" title="Delete">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="6" class="text-center py-5 text-muted">
+                <i class="fas fa-database fa-2x mb-2 opacity-50"></i>
+                <div class="mb-2">Your Question Data Bank is empty. Add questions manually, upload Excel/JSON, or click <strong>Load Starter Demo Questions</strong> above!</div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Hidden Delete Form -->
+<form id="bankDeleteForm" method="post" class="d-none">{% csrf_token %}</form>
+
+<!-- MODAL: ADD / EDIT BANK QUESTION -->
+<div class="modal fade" id="addBankQuestionModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <form method="post" action="{% url 'question_bank_save' %}" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="item_id" id="bkItemId" value="">
+      <div class="modal-header bg-primary text-white py-2">
+        <h6 class="modal-title fw-bold" id="bkModalTitle">Add Question to Data Bank</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-md-4">
+            <label class="form-label small fw-bold mb-1">Subject</label>
+            <select name="subject" id="bkSubject" class="form-select form-select-sm">
+              <option value="">-- Custom Subject --</option>
+              {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold mb-1">Custom Subject (if not listed)</label>
+            <input type="text" name="custom_subject" id="bkCustomSubj" class="form-control form-control-sm" placeholder="e.g. IQ / Analytical">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold mb-1">Class / Grade</label>
+            <select name="class_level" id="bkClass" class="form-select form-select-sm">
+              <option value="">All Classes / General</option>
+              {% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-4">
+            <label class="form-label small fw-bold mb-1">Portion / Chapter / Topic</label>
+            <input type="text" name="portion_topic" id="bkTopic" class="form-control form-control-sm" placeholder="e.g. Grammar, Fractions, Biology">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">Question Type</label>
+            <select name="question_type" id="bkType" class="form-select form-select-sm">
+              <option value="mcq">Standard MCQ</option>
+              <option value="tf">True / False</option>
+              <option value="fill">Fill in the Blank</option>
+              <option value="short">Short Question</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-bold mb-1">Difficulty</label>
+            <select name="difficulty" id="bkDiff" class="form-select form-select-sm">
+              <option value="easy">Easy</option>
+              <option value="medium" selected>Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-bold mb-1">Answer</label>
+            <select name="correct_answer" id="bkAns" class="form-select form-select-sm">
+              <option value="">—</option>
+              <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+              <option value="N">N (None)</option><option value="All">All</option><option value="T">True</option><option value="F">False</option>
+            </select>
+          </div>
+          <div class="col-md-1">
+            <label class="form-label small fw-bold mb-1">Marks</label>
+            <input type="number" step="0.5" name="marks" id="bkMarks" class="form-control form-control-sm" value="1">
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-bold mb-1">Question Statement *</label>
+          <textarea name="statement" id="bkStmt" rows="3" class="form-control form-control-sm" required></textarea>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-6"><input type="text" name="option_a" id="bkOptA" class="form-control form-control-sm" placeholder="Option (A)"></div>
+          <div class="col-md-6"><input type="text" name="option_b" id="bkOptB" class="form-control form-control-sm" placeholder="Option (B)"></div>
+          <div class="col-md-6"><input type="text" name="option_c" id="bkOptC" class="form-control form-control-sm" placeholder="Option (C)"></div>
+          <div class="col-md-6"><input type="text" name="option_d" id="bkOptD" class="form-control form-control-sm" placeholder="Option (D)"></div>
+        </div>
+        <div class="d-flex gap-3">
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="include_none" value="1" id="bkNone"><label class="form-check-label small" for="bkNone">+ Include "None of them"</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="include_all" value="1" id="bkAll"><label class="form-check-label small" for="bkAll">+ Include "All of them"</label></div>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary fw-bold">Save to Question Bank</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: IMPORT EXCEL / JSON -->
+<div class="modal fade" id="bankImportModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="post" action="{% url 'question_bank_import' %}" enctype="multipart/form-data" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header bg-success text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="fas fa-file-upload me-1"></i> Import Questions from Excel (.xlsx) or JSON</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-light border small mb-3">
+          Need the exact column format? Download our ready-to-use Excel template first:
+          <div class="mt-2">
+            <a href="{% url 'question_bank_template_excel' %}" class="btn btn-outline-success btn-sm fw-bold">
+              <i class="fas fa-file-excel me-1"></i> Download Excel Template (.xlsx)
+            </a>
+          </div>
+        </div>
+        <label class="form-label small fw-bold">Select Excel (.xlsx) or JSON (.json) File *</label>
+        <input type="file" name="import_file" class="form-control form-control-sm" accept=".xlsx,.json" required>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-success fw-bold">Upload &amp; Import to DB</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: BULK PASTE INTO BANK -->
+<div class="modal fade" id="bankBulkPasteModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <form method="post" action="{% url 'question_bank_bulk_paste' %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header bg-dark text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="fas fa-paste me-1"></i> Bulk Paste Questions into Data Bank</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-md-4">
+            <label class="form-label small fw-bold mb-1">Subject</label>
+            <select name="subject" class="form-select form-select-sm">
+              <option value="">-- Custom --</option>
+              {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold mb-1">Class</label>
+            <select name="class_level" class="form-select form-select-sm">
+              <option value="">All Classes</option>
+              {% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold mb-1">Portion / Topic</label>
+            <input type="text" name="portion_topic" class="form-control form-control-sm" placeholder="e.g. Chapter 1">
+          </div>
+        </div>
+        <textarea name="bulk_text" rows="9" class="form-control font-monospace small" placeholder="1. Question statement?&#10;A) Option 1  B) Option 2  C) Option 3  D) Option 4&#10;Ans: B" required></textarea>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary fw-bold">Parse &amp; Save to Data Bank</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function resetBankModal() {
+  document.getElementById("bkItemId").value = "";
+  document.getElementById("bkModalTitle").textContent = "Add Question to Data Bank";
+  document.getElementById("bkStmt").value = "";
+  document.getElementById("bkOptA").value = "";
+  document.getElementById("bkOptB").value = "";
+  document.getElementById("bkOptC").value = "";
+  document.getElementById("bkOptD").value = "";
+  document.getElementById("bkAns").value = "";
+  document.getElementById("bkNone").checked = false;
+  document.getElementById("bkAll").checked = false;
+}
+
+function editBankItem(id, subj, csubj, cls, topic, qtype, diff, stmt, oa, ob, oc, od, ans, marks, incNone, incAll) {
+  document.getElementById("bkItemId").value = id;
+  document.getElementById("bkModalTitle").textContent = "Edit Question #" + id;
+  document.getElementById("bkSubject").value = subj;
+  document.getElementById("bkCustomSubj").value = csubj;
+  document.getElementById("bkClass").value = cls;
+  document.getElementById("bkTopic").value = topic;
+  document.getElementById("bkType").value = qtype;
+  document.getElementById("bkDiff").value = diff;
+  document.getElementById("bkStmt").value = stmt;
+  document.getElementById("bkOptA").value = oa;
+  document.getElementById("bkOptB").value = ob;
+  document.getElementById("bkOptC").value = oc;
+  document.getElementById("bkOptD").value = od;
+  document.getElementById("bkAns").value = ans;
+  document.getElementById("bkMarks").value = marks;
+  document.getElementById("bkNone").checked = incNone;
+  document.getElementById("bkAll").checked = incAll;
+  new bootstrap.Modal(document.getElementById("addBankQuestionModal")).show();
+}
+
+function deleteBankItem(id) {
+  if (!confirm("Delete this question from the Master Data Bank?")) return;
+  const form = document.getElementById("bankDeleteForm");
+  form.action = "{% url 'question_bank_delete' 0 %}".replace("/0/", "/" + id + "/");
+  form.submit();
+}
+</script>
+{% endblock %}

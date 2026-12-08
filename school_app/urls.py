@@ -15,6 +15,7 @@ urlpatterns = [
     path("finance/", include("finance.urls")),
     path("cashbook/", include("accounts.urls")),
     path("exams/", include("exams.urls")),
+    path("omr-studio/", include("omr_studio.urls")),
     path("", include("school.urls")),
 ]
 

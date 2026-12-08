@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "finance",
     "accounts",
     "exams",
+    "omr_studio",
 ]
 
 MIDDLEWARE = [

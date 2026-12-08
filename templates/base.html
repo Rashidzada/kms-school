@@ -127,6 +127,11 @@
       border-left-color: #a78bfa;
       color: #c4b5fd;
     }
+    .sidebar-section-omr {
+      background: rgba(14, 165, 233, 0.18);
+      border-left-color: #38bdf8;
+      color: #bae6fd;
+    }
     .sidebar-section-teachers {
       background: rgba(244, 63, 94, 0.14);
       border-left-color: #f43f5e;
@@ -487,6 +492,40 @@
         <li class="nav-item">
           <a href="{% url 'student_fee_collection_list' %}" class="nav-link text-info">
             <i class="fas fa-file-invoice-dollar text-info"></i> Exam Fee Collection List
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-section-title sidebar-section-omr"><i class="fas fa-check-double me-1"></i> OMR, Paper &amp; Entry Test</div>
+      <ul class="sidebar-nav">
+        <li class="nav-item">
+          <a href="{% url 'omr_studio_hub' %}" class="nav-link">
+            <i class="fas fa-th-large text-info"></i> OMR &amp; Testing Studio Hub
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'omr_sheet_builder' %}" class="nav-link">
+            <i class="fas fa-dot-circle text-warning"></i> OMR Bubble Sheet Studio
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'paper_studio' %}" class="nav-link">
+            <i class="fas fa-file-signature text-success"></i> Paper Builder &amp; Auto-Fit
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'question_bank_list' %}" class="nav-link">
+            <i class="fas fa-database text-info"></i> Question Data Bank
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'entry_test_manager' %}" class="nav-link">
+            <i class="fas fa-id-card-alt text-warning"></i> Monthly &amp; Entry Tests (Slips/OMR)
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'testing_profile_settings' %}" class="nav-link">
+            <i class="fas fa-stamp"></i> School / Agency Branding
           </a>
         </li>
       </ul>

@@ -1,0 +1,905 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Paper Builder & Auto-Fit Studio{% endblock %}
+
+{% block extra_css %}
+<style>
+  .autofit-pill {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1.5px solid #6ee7b7;
+    border-radius: 20px;
+    padding: 0.35rem 0.9rem;
+    font-weight: 700;
+    font-size: 0.8rem;
+  }
+  .studio-toolbar {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1rem 1.2rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    margin-bottom: 1rem;
+  }
+  .studio-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  .paper-preview-stage {
+    background: #dbe4ef;
+    border-radius: 12px;
+    padding: 16px;
+    max-height: 76vh;
+    overflow-y: auto;
+  }
+  .paper-a4-sheet {
+    background: #fff;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 16px 18px;
+    border-radius: 4px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.2);
+    color: #0f172a;
+  }
+  .paper-cols-2 {
+    column-count: 2;
+    column-gap: 18px;
+    column-rule: 1px solid #cbd5e1;
+  }
+  .paper-q-item {
+    break-inside: avoid;
+    margin-bottom: 10px;
+  }
+  .paper-portion-bar {
+    background: {{ branding.accent_color }};
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 3px;
+    margin: 6px 0 6px;
+    text-transform: uppercase;
+    break-after: avoid;
+  }
+  .q-list-row {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    background: #fff;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <!-- Paper Switcher & Create Bar -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h4 class="fw-bold mb-0"><i class="fas fa-file-signature text-primary me-2"></i>Paper Builder &amp; Auto-Fit Studio</h4>
+      <select class="form-select form-select-sm fw-bold border-primary" style="width:auto;max-width:320px;" onchange="if(this.value) window.location=this.value;">
+        {% for p in all_papers %}
+          <option value="{% url 'paper_studio_detail' p.id %}" {% if p.id == paper.id %}selected{% endif %}>
+            {{ p.title }} ({{ p.class_label }} · {{ p.paper_set }} · {{ p.q_total }} Qs)
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#newPaperModal">
+        <i class="fas fa-plus me-1"></i> New Paper
+      </button>
+      <button type="button" class="btn btn-outline-dark btn-sm fw-semibold" data-bs-toggle="collapse" data-bs-target="#paperSettingsCollapse">
+        <i class="fas fa-sliders-h me-1"></i> Paper Settings
+      </button>
+      <button type="button" class="btn btn-outline-info btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#cloneSetModal">
+        <i class="fas fa-copy me-1"></i> Clone Set (B/C/D)
+      </button>
+      <a href="{% url 'question_bank_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-database me-1"></i> Data Bank ({{ bank_total }})
+      </a>
+    </div>
+  </div>
+
+  <!-- TOP AUTO-FIT STATUS & 5 DOWNLOAD BUTTONS TOOLBAR (Matches paper settings.png!) -->
+  <div class="studio-toolbar">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="autofit-pill"><i class="fas fa-check-circle me-1"></i>{{ autofit.badge_text }}</span>
+        <span class="badge bg-light text-dark border fw-bold px-3 py-2">{{ paper.class_label }} &bull; {{ paper.paper_set }}</span>
+        <span class="badge bg-primary-subtle text-primary fw-bold px-3 py-2">{{ questions|length }} Questions &bull; {{ paper.total_marks_computed }} Marks</span>
+      </div>
+
+      <!-- Quick Header Mode & Class Auto-Filled Selectors -->
+      <form method="post" action="{% url 'paper_update_settings' paper.id %}" class="d-flex flex-wrap gap-2" id="quickHeaderForm">
+        {% csrf_token %}
+        <select name="header_mode" class="form-select form-select-sm fw-semibold" style="width:auto;" onchange="this.form.submit()">
+          <option value="blank" {% if paper.header_mode == "blank" %}selected{% endif %}>Blank Writable Student Header</option>
+          <option value="entry_test" {% if paper.header_mode == "entry_test" %}selected{% endif %}>Official Entry Test Header</option>
+          <option value="compact" {% if paper.header_mode == "compact" %}selected{% endif %}>Compact Header</option>
+        </select>
+        <select name="class_header_mode" class="form-select form-select-sm fw-semibold" style="width:auto;" onchange="this.form.submit()">
+          <option value="auto" {% if paper.class_header_mode == "auto" %}selected{% endif %}>Class: Auto-Filled</option>
+          <option value="blank" {% if paper.class_header_mode == "blank" %}selected{% endif %}>Class: Blank</option>
+        </select>
+      </form>
+    </div>
+
+    <!-- The 5 Prominent Export Buttons + Answer Key -->
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'paper_download_pdf' paper.id %}" class="btn btn-dark fw-bold btn-sm px-3 py-2">
+        <i class="fas fa-file-pdf me-1"></i> Download Paper PDF
+      </a>
+      <a href="{% url 'paper_download_docx' paper.id %}" class="btn btn-primary fw-bold btn-sm px-3 py-2">
+        <i class="fas fa-file-word me-1"></i> Download Paper DOCX
+      </a>
+      <a href="{% url 'paper_download_omr_pdf' paper.id %}" class="btn btn-success fw-bold btn-sm px-3 py-2">
+        <i class="fas fa-dot-circle me-1"></i> Download OMR PDF
+      </a>
+      <a href="{% url 'paper_download_omr_docx' paper.id %}" class="btn btn-outline-dark fw-semibold btn-sm px-3 py-2">
+        <i class="fas fa-file-word me-1"></i> Download OMR DOCX
+      </a>
+      <a href="{% url 'paper_download_combined_pdf' paper.id %}" class="btn btn-outline-primary fw-bold btn-sm px-3 py-2">
+        <i class="fas fa-layer-group me-1"></i> Combined Paper + OMR PDF
+      </a>
+      <button type="button" class="btn btn-warning text-dark fw-bold btn-sm px-3 py-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#printForClassStudentsModal">
+        <i class="fas fa-users me-1"></i> Generate OMR / Pack for School Students
+      </button>
+      <a href="{% url 'paper_download_answer_key_pdf' paper.id %}" class="btn btn-outline-danger fw-semibold btn-sm px-3 py-2 ms-auto">
+        <i class="fas fa-key me-1"></i> Answer Key PDF
+      </a>
+    </div>
+  </div>
+
+  <!-- Collapsible Full Paper Settings -->
+  <div class="collapse mb-3" id="paperSettingsCollapse">
+    <div class="studio-card p-3">
+      <form method="post" action="{% url 'paper_update_settings' paper.id %}">
+        {% csrf_token %}
+        <div class="row g-2">
+          <div class="col-md-4">
+            <label class="form-label small fw-bold mb-1">Exam / Paper Title</label>
+            <input type="text" name="title" class="form-control form-control-sm" value="{{ paper.title }}" required>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-bold mb-1">Class</label>
+            <select name="class_level" class="form-select form-select-sm">
+              <option value="">-- Custom --</option>
+              {% for c in classes %}
+                <option value="{{ c.id }}" {% if paper.class_level_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-bold mb-1">Subject</label>
+            <input type="text" name="custom_subject" list="paperSubjList" class="form-control form-control-sm" value="{{ paper.subject_label }}">
+            <datalist id="paperSubjList">
+              {% for s in subjects %}<option value="{{ s.name }}">{% endfor %}
+              <option value="Combined Entry Test">
+            </datalist>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-bold mb-1">Paper Set</label>
+            <input type="text" name="paper_set" class="form-control form-control-sm" value="{{ paper.paper_set }}">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-bold mb-1">Time Allowed</label>
+            <input type="text" name="time_allowed" class="form-control form-control-sm" value="{{ paper.time_allowed }}">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-bold mb-1">Columns</label>
+            <select name="columns" class="form-select form-select-sm">
+              <option value="2" {% if paper.columns == 2 %}selected{% endif %}>2 Columns (Compact)</option>
+              <option value="1" {% if paper.columns == 1 %}selected{% endif %}>1 Column (Wide)</option>
+              <option value="0" {% if paper.columns == 0 %}selected{% endif %}>Auto-Fit</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">Matching OMR Bubble Mode</label>
+            <select name="bubble_option_mode" class="form-select form-select-sm">
+              <option value="4" {% if paper.bubble_option_mode == "4" %}selected{% endif %}>A, B, C, D (4 Options)</option>
+              <option value="5" {% if paper.bubble_option_mode == "5" %}selected{% endif %}>A, B, C, D, E (5 Options)</option>
+              <option value="6" {% if paper.bubble_option_mode == "6" %}selected{% endif %}>A, B, C, D, None &amp; All (6 Options)</option>
+              <option value="tf" {% if paper.bubble_option_mode == "tf" %}selected{% endif %}>True / False</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-bold mb-1">Exam Date</label>
+            <input type="date" name="exam_date" class="form-control form-control-sm" value="{% if paper.exam_date %}{{ paper.exam_date|date:'Y-m-d' }}{% endif %}">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small fw-bold mb-1">Paper Instructions</label>
+            <input type="text" name="instructions" class="form-control form-control-sm" value="{{ paper.instructions }}">
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="is_entry_test" value="1" id="isEntryPaperChk" {% if paper.is_entry_test %}checked{% endif %}>
+            <label class="form-check-label small fw-bold" for="isEntryPaperChk">Mark as Entry Test Paper (links portions to Entry Test Roll Number Slips)</label>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm fw-bold"><i class="fas fa-save me-1"></i> Save Settings</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SUBJECT PORTIONS / SECTIONS STRIP -->
+  <div class="studio-card p-3 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <div class="fw-bold small text-uppercase text-primary">
+        <i class="fas fa-cubes me-1"></i> Subject Portions / Sections in This Paper
+        <span class="text-muted fw-normal text-none">(Great for Entry Tests: e.g. Portion 1 English, Portion 2 Maths, Portion 3 Science)</span>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#pullBankModal">
+          <i class="fas fa-database me-1"></i> Pull Questions from Data Bank
+        </button>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% for p in portions %}
+      <div class="badge bg-light text-dark border d-flex align-items-center gap-2 py-2 px-3">
+        <span class="fw-bold text-primary">{{ p.title }}</span>
+        <span class="badge bg-primary">{{ p.q_total }} Qs</span>
+        <form method="post" action="{% url 'paper_delete_portion' paper.id p.id %}" class="d-inline" onsubmit="return confirm('Remove portion header? Questions stay in paper.');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-link text-danger p-0 border-0 small" title="Remove Portion">&times;</button>
+        </form>
+      </div>
+      {% empty %}
+      <span class="small text-muted">Single-subject paper mode (no separate portions yet). Add a portion below if you want multiple subject sections!</span>
+      {% endfor %}
+
+      <form method="post" action="{% url 'paper_add_portion' paper.id %}" class="d-flex flex-wrap align-items-center gap-1 ms-auto">
+        {% csrf_token %}
+        <select name="portion_subject" class="form-select form-select-sm" style="width:150px;">
+          <option value="">Subject (Optional)</option>
+          {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select>
+        <input type="text" name="portion_title" class="form-control form-control-sm" style="width:185px;" placeholder="e.g. Portion A: English">
+        <button type="submit" class="btn btn-sm btn-outline-dark fw-semibold">+ Add Portion</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN SPLIT: LEFT AUTHORING + RIGHT LIVE AUTO-FIT PREVIEW -->
+  <div class="row g-3">
+    <!-- LEFT PANEL: ADD QUESTION + QUESTION LIST -->
+    <div class="col-lg-6">
+      <div class="studio-card p-3 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0" id="addQHeader">Add Question #{{ next_q_num }}</h6>
+          <div class="d-flex flex-wrap gap-1">
+            <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#bulkPasteModal">
+              <i class="fas fa-paste me-1"></i> Bulk Paste Questions
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#pullBankModal">
+              <i class="fas fa-database me-1"></i> From Data Bank
+            </button>
+            <form method="post" action="{% url 'paper_shuffle_questions' paper.id %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-dark btn-sm fw-semibold" title="Shuffle Question Order">
+                <i class="fas fa-random me-1"></i> Shuffle Order
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <form method="post" action="{% url 'paper_add_question' paper.id %}" id="addQuestionForm">
+          {% csrf_token %}
+          <input type="hidden" name="edit_question_id" id="editQId" value="">
+
+          <div class="row g-2 mb-2">
+            <div class="col-md-4">
+              <label class="form-label small fw-bold mb-1">Question Type</label>
+              <select name="question_type" id="qTypeSel" class="form-select form-select-sm">
+                <option value="mcq">Standard MCQ</option>
+                <option value="tf">True / False</option>
+                <option value="fill">Fill in the Blank</option>
+                <option value="short">Short Question</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold mb-1">Correct Answer</label>
+              <select name="correct_answer" id="qAnsSel" class="form-select form-select-sm">
+                <option value="">— Not Set —</option>
+                <option value="A">Option A</option>
+                <option value="B">Option B</option>
+                <option value="C">Option C</option>
+                <option value="D">Option D</option>
+                <option value="N">None of them (N)</option>
+                <option value="All">All of them (All)</option>
+                <option value="T">True (T)</option>
+                <option value="F">False (F)</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold mb-1">Marks</label>
+              <input type="number" step="0.5" min="0.5" name="marks" id="qMarksInp" class="form-control form-control-sm" value="1">
+            </div>
+          </div>
+
+          {% if portions %}
+          <div class="mb-2">
+            <label class="form-label small fw-bold mb-1">Assign to Subject Portion</label>
+            <select name="portion_id" id="qPortionSel" class="form-select form-select-sm">
+              <option value="">— No Portion (General) —</option>
+              {% for p in portions %}
+                <option value="{{ p.id }}">{{ p.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+
+          <div class="mb-2">
+            <label class="form-label small fw-bold mb-1">Question Statement</label>
+            <textarea name="statement" id="qStmtInp" rows="3" class="form-control form-control-sm" placeholder="Type your question here... (Ctrl+Enter to save)" required></textarea>
+          </div>
+
+          <div id="mcqOptionsWrap">
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small fw-bold mb-1">Option (A)</label>
+                <input type="text" name="option_a" id="qOptA" class="form-control form-control-sm" placeholder="Answer choice A">
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-bold mb-1">Option (B)</label>
+                <input type="text" name="option_b" id="qOptB" class="form-control form-control-sm" placeholder="Answer choice B">
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small fw-bold mb-1">Option (C)</label>
+                <input type="text" name="option_c" id="qOptC" class="form-control form-control-sm" placeholder="Answer choice C">
+              </div>
+              <div class="col-6">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label small fw-bold mb-0">Option (D)</label>
+                  <div class="small">
+                    <label class="text-primary fw-semibold me-2" style="cursor:pointer;">
+                      <input type="checkbox" name="include_none" value="1" id="chkIncNone" class="form-check-input me-1">+ None
+                    </label>
+                    <label class="text-primary fw-semibold" style="cursor:pointer;">
+                      <input type="checkbox" name="include_all" value="1" id="chkIncAll" class="form-check-input me-1">+ All
+                    </label>
+                  </div>
+                </div>
+                <input type="text" name="option_d" id="qOptD" class="form-control form-control-sm" placeholder="Answer choice D">
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="save_to_bank" value="1" id="chkSaveBank" checked>
+              <label class="form-check-label small fw-semibold" for="chkSaveBank">Also save to Master Question Data Bank</label>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" id="btnCancelEdit" class="btn btn-sm btn-outline-secondary d-none">Cancel Edit</button>
+              <button type="submit" class="btn btn-primary btn-sm fw-bold px-3">
+                <i class="fas fa-plus-circle me-1"></i> <span id="btnSaveQLbl">Save Question</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Questions List inside this Paper -->
+      <div class="studio-card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">Questions in Paper ({{ questions|length }})</h6>
+          <span class="small text-muted">Click arrow buttons to reorder</span>
+        </div>
+        <div style="max-height: 360px; overflow-y: auto;">
+          {% for q in questions %}
+          <div class="q-list-row d-flex justify-content-between align-items-start gap-2">
+            <div class="small flex-grow-1">
+              <div class="fw-bold">
+                <span class="text-primary">Q{{ forloop.counter }}.</span> {{ q.statement }}
+                {% if q.portion %}<span class="badge bg-info-subtle text-info ms-1">{{ q.portion.title }}</span>{% endif %}
+                {% if q.correct_answer %}<span class="badge bg-success-subtle text-success ms-1">Ans: {{ q.correct_answer }}</span>{% endif %}
+              </div>
+              {% if q.get_options_list %}
+              <div class="text-muted mt-1" style="font-size:0.78rem;">
+                {% for lbl, txt in q.get_options_list %}
+                  <span class="me-2"><strong>({{ lbl }})</strong> {{ txt }}</span>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+            <div class="d-flex gap-1 flex-shrink-0">
+              <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1 js-edit-q"
+                data-id="{{ q.id }}" data-type="{{ q.question_type }}" data-ans="{{ q.correct_answer }}"
+                data-marks="{{ q.marks }}" data-portion="{{ q.portion_id|default:'' }}"
+                data-stmt="{{ q.statement }}" data-a="{{ q.option_a }}" data-b="{{ q.option_b }}"
+                data-c="{{ q.option_c }}" data-d="{{ q.option_d }}"
+                data-none="{{ q.include_none|yesno:'1,0' }}" data-all="{{ q.include_all|yesno:'1,0' }}" title="Edit">
+                <i class="fas fa-pen"></i>
+              </button>
+              <form method="post" action="{% url 'paper_question_action' paper.id q.id %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="up">
+                <button type="submit" class="btn btn-xs btn-outline-secondary py-0 px-1" title="Move Up"><i class="fas fa-arrow-up"></i></button>
+              </form>
+              <form method="post" action="{% url 'paper_question_action' paper.id q.id %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="down">
+                <button type="submit" class="btn btn-xs btn-outline-secondary py-0 px-1" title="Move Down"><i class="fas fa-arrow-down"></i></button>
+              </form>
+              <form method="post" action="{% url 'paper_question_action' paper.id q.id %}" class="d-inline" onsubmit="return confirm('Remove Q{{ forloop.counter }}?');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-1" title="Delete"><i class="fas fa-trash"></i></button>
+              </form>
+            </div>
+          </div>
+          {% empty %}
+          <div class="text-center text-muted py-4">
+            <i class="fas fa-inbox fa-2x mb-2 opacity-50"></i>
+            <div>No questions yet! Type a question above, click <strong>Bulk Paste Questions</strong>, or click <strong>From Data Bank</strong>.</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: LIVE AUTO-FIT PAPER PREVIEW (BOTH SIDES) -->
+    <div class="col-lg-6">
+      <div class="studio-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">Live Auto-Fit Paper Preview (Both Sides)</h6>
+          <a href="{% url 'paper_studio_detail' paper.id %}" class="btn btn-outline-secondary btn-sm py-0 px-2">
+            <i class="fas fa-sync-alt me-1"></i> Refresh
+          </a>
+        </div>
+
+        <div class="paper-preview-stage">
+          <div class="paper-a4-sheet">
+            <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom" style="font-size:0.72rem;font-weight:700;color:#0f766e;">
+              <span>EST. {{ autofit.side_label|upper }}</span>
+              <span>{{ autofit.columns }} COL &bull; {{ autofit.font_pt }}PT</span>
+            </div>
+
+            <!-- Institutional Paper Header -->
+            <div style="border:1.5px solid {{ branding.accent_color }};margin-bottom:10px;">
+              <div class="d-flex align-items-center justify-content-between px-2 py-1" style="background:#f8fafc;">
+                <div style="width:38px;">
+                  {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="Logo" style="width:34px;height:34px;object-fit:contain;">{% endif %}
+                </div>
+                <div class="text-center flex-grow-1">
+                  <div class="fw-bold text-uppercase" style="font-size:0.92rem;color:{{ branding.accent_color }};">{{ branding.name }}</div>
+                  <div style="font-size:0.62rem;color:#64748b;">{{ branding.subtitle }}</div>
+                </div>
+                <div style="width:38px;"></div>
+              </div>
+              <div class="text-center text-white fw-bold py-1 px-2" style="background:{{ branding.accent_color }};font-size:0.72rem;">
+                {{ paper.title }} &ndash; {% if paper.class_header_mode == "auto" %}{{ paper.class_label }}{% else %}_________{% endif %} &ndash; {{ paper.subject_label }} &ndash; {{ paper.paper_set }}
+              </div>
+              <div class="d-flex justify-content-between px-2 py-1 border-top" style="font-size:0.7rem;">
+                <span><strong>Name:</strong> _________________</span>
+                {% if paper.header_mode == "entry_test" %}
+                  <span><strong>Roll No:</strong> __________</span>
+                  <span><strong>Time:</strong> {{ paper.time_allowed }}</span>
+                {% else %}
+                  <span><strong>Father:</strong> _________________</span>
+                  <span><strong>Roll:</strong> ________</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Questions in 1 or 2 columns -->
+            <div class="{% if autofit.columns == 2 %}paper-cols-2{% endif %}" style="font-size: {{ autofit.font_pt|floatformat:1 }}pt; line-height: 1.32;">
+              {% for q in questions %}
+                {% ifchanged q.portion_id %}
+                  {% if q.portion %}
+                    <div class="paper-portion-bar">{{ q.portion.title }}</div>
+                  {% endif %}
+                {% endifchanged %}
+                <div class="paper-q-item">
+                  <div class="fw-bold">Q{{ forloop.counter }}. {{ q.statement }}</div>
+                  {% if q.get_options_list %}
+                  <div class="d-flex flex-wrap column-gap-3 row-gap-1 mt-1 ps-2" style="font-size:0.92em;color:#1e293b;">
+                    {% for lbl, txt in q.get_options_list %}
+                      <span><strong>({{ lbl }})</strong> {{ txt }}</span>
+                    {% endfor %}
+                  </div>
+                  {% endif %}
+                </div>
+              {% empty %}
+                <div class="text-center text-muted py-5">Add questions on the left to see the Live Auto-Fit Paper Preview here.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NEW PAPER -->
+<div class="modal fade" id="newPaperModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="post" action="{% url 'paper_create' %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header bg-primary text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="fas fa-plus-circle me-1"></i> Create New Question Paper</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-2">
+          <label class="form-label small fw-bold">Paper Title *</label>
+          <input type="text" name="title" class="form-control form-control-sm" value="Entry Test Examination 2026" required>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-bold">Class / Grade</label>
+            <select name="class_level" class="form-select form-select-sm">
+              <option value="">-- Multi-Class / Custom --</option>
+              {% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-bold">Subject</label>
+            <input type="text" name="custom_subject" list="paperSubjList" class="form-control form-control-sm" placeholder="e.g. Combined Entry Test" value="Combined Entry Test">
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-4">
+            <label class="form-label small fw-bold">Paper Set</label>
+            <input type="text" name="paper_set" class="form-control form-control-sm" value="Set A">
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-bold">Time Allowed</label>
+            <input type="text" name="time_allowed" class="form-control form-control-sm" value="90 Minutes">
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-bold">OMR Options</label>
+            <select name="bubble_option_mode" class="form-select form-select-sm">
+              <option value="4">4 (A-D)</option>
+              <option value="5">5 (A-E)</option>
+              <option value="6">6 (A-D, N, All)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-check mt-2">
+          <input class="form-check-input" type="checkbox" name="is_entry_test" value="1" id="newPaperEntryChk">
+          <label class="form-check-label small fw-bold" for="newPaperEntryChk">This is an Entry Test Paper (Multi-Portion Ready)</label>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary fw-bold">Create Paper</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: BULK PASTE QUESTIONS -->
+<div class="modal fade" id="bulkPasteModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <form method="post" action="{% url 'paper_bulk_paste' paper.id %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header bg-dark text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="fas fa-paste me-1"></i> Bulk Paste Multiple Questions</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info py-2 small mb-2">
+          Paste MCQs in normal numbered format (each question separated by a blank line or number). Example:<br>
+          <code>1. What is the capital of Pakistan?<br>A) Lahore  B) Islamabad  C) Karachi  D) Peshawar<br>Ans: B</code>
+        </div>
+        {% if portions %}
+        <div class="mb-2">
+          <label class="form-label small fw-bold">Assign Pasted Questions to Portion</label>
+          <select name="portion_id" class="form-select form-select-sm">
+            <option value="">— No Portion —</option>
+            {% for p in portions %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <textarea name="bulk_text" rows="10" class="form-control font-monospace small" placeholder="1. First question...&#10;A) ...  B) ...  C) ...  D) ...&#10;Ans: A" required></textarea>
+        <div class="form-check mt-2">
+          <input class="form-check-input" type="checkbox" name="save_to_bank" value="1" id="bulkSaveBankChk" checked>
+          <label class="form-check-label small fw-semibold" for="bulkSaveBankChk">Also save all parsed questions into Master Question Data Bank</label>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary fw-bold">Parse &amp; Add Questions</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: PULL FROM QUESTION DATA BANK -->
+<div class="modal fade" id="pullBankModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <form method="post" action="{% url 'paper_pull_from_bank' paper.id %}" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="pull_mode" id="pullModeInp" value="random">
+      <div class="modal-header bg-primary text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="fas fa-database me-1"></i> Pull Questions from Master Data Bank ({{ bank_total }} available)</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+          <li class="nav-item"><button type="button" class="nav-link active fw-bold small" data-bs-toggle="tab" data-bs-target="#tabAutoRandom" onclick="document.getElementById('pullModeInp').value='random'">Auto-Pick Random N Questions (Portion Builder)</button></li>
+          <li class="nav-item"><button type="button" class="nav-link fw-bold small" data-bs-toggle="tab" data-bs-target="#tabManualPick" onclick="document.getElementById('pullModeInp').value='manual'; loadBankSearch();">Browse &amp; Pick Manually</button></li>
+        </ul>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-bold mb-1">Target Portion in Paper (Optional)</label>
+            <select name="portion_id" class="form-select form-select-sm">
+              <option value="">— Auto-create or No Portion —</option>
+              {% for p in portions %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6 d-flex align-items-end">
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="checkbox" name="auto_create_portion" value="1" id="autoCreatePortionChk" checked>
+              <label class="form-check-label small fw-semibold" for="autoCreatePortionChk">Auto-create Subject Portion header if blank</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content">
+          <div class="tab-pane fade show active" id="tabAutoRandom">
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="form-label small fw-bold mb-1">Subject</label>
+                <select name="filter_subject" class="form-select form-select-sm">
+                  <option value="">All Subjects</option>
+                  {% for s in bank_subjects %}
+                    {% if s.subject__id %}
+                      <option value="{{ s.subject__id }}">{{ s.subject__name }} ({{ s.total }})</option>
+                    {% elif s.custom_subject %}
+                      <option value="custom:{{ s.custom_subject }}">{{ s.custom_subject }} ({{ s.total }})</option>
+                    {% endif %}
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-bold mb-1">Class</label>
+                <select name="filter_class" class="form-select form-select-sm">
+                  <option value="">Any Class</option>
+                  {% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-bold mb-1">Difficulty</label>
+                <select name="filter_difficulty" class="form-select form-select-sm">
+                  <option value="">All Levels</option>
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-bold mb-1">How Many?</label>
+                <input type="number" name="pick_count" class="form-control form-control-sm fw-bold" min="1" max="100" value="10">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-bold mb-1">Portion / Topic Keyword (Optional)</label>
+                <input type="text" name="filter_topic" list="topicsDatalist" class="form-control form-control-sm" placeholder="e.g. Grammar, Arithmetic, Biology...">
+                <datalist id="topicsDatalist">
+                  {% for tp in bank_topics %}<option value="{{ tp }}">{% endfor %}
+                </datalist>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-pane fade" id="tabManualPick">
+            <div class="row g-2 mb-2">
+              <div class="col-md-4">
+                <select id="bankSearchSubj" class="form-select form-select-sm" onchange="loadBankSearch()">
+                  <option value="">All Subjects</option>
+                  {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-8">
+                <input type="text" id="bankSearchTxt" class="form-control form-control-sm" placeholder="Search question text or topic..." oninput="loadBankSearch()">
+              </div>
+            </div>
+            <div id="bankSearchResults" class="border rounded p-2" style="max-height:240px;overflow-y:auto;">
+              <div class="text-muted small text-center py-3">Loading Question Data Bank...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary fw-bold"><i class="fas fa-download me-1"></i> Pull into Paper</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: GENERATE PERSONALIZED OMR OR COMBINED PACK FOR EXISTING SCHOOL STUDENTS / TEST BATCH -->
+<div class="modal fade" id="printForClassStudentsModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="get" action="{% url 'paper_download_for_students_pdf' paper.id %}" target="_blank" class="modal-content">
+      <div class="modal-header bg-warning text-dark py-2">
+        <h6 class="modal-title fw-bold"><i class="fas fa-users me-1"></i> Print Personalized OMR / Paper Pack for Students</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-light border small py-2 mb-3">
+          Instantly generate <strong>personalized OMR Bubble Sheets</strong> (with Name, Father's Name, Roll No, Class &amp; QR code) or <strong>Combined Paper + OMR</strong> for every student of any Existing School Class or Test Batch!
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-bold mb-1">Choose Student Source</label>
+          <select name="source" id="pfSourceSel" class="form-select form-select-sm fw-bold" onchange="document.getElementById('pfClassWrap').classList.toggle('d-none', this.value!=='class'); document.getElementById('pfBatchWrap').classList.toggle('d-none', this.value!=='batch');">
+            <option value="class">Existing School Class Students (Monthly / Weekly / Term Test)</option>
+            <option value="batch">Saved Test Batch (Entry Test / Monthly Test Batch)</option>
+          </select>
+        </div>
+        <div id="pfClassWrap">
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-bold mb-1">School Class *</label>
+              <select name="class_id" class="form-select form-select-sm">
+                {% for c in classes %}
+                  <option value="{{ c.id }}" {% if paper.class_level_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-bold mb-1">Section (Optional)</label>
+              <select name="section_id" class="form-select form-select-sm">
+                <option value="">All Sections</option>
+                {% for sec in sections %}
+                  <option value="{{ sec.id }}">{{ sec.class_level.name }} — {{ sec.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="rotate_sets" value="1" id="pfRotateChk">
+            <label class="form-check-label small" for="pfRotateChk">Rotate Booklet Sets (Set A / B / C / D) across students</label>
+          </div>
+        </div>
+        <div id="pfBatchWrap" class="d-none mb-2">
+          <label class="form-label small fw-bold mb-1">Select Test Batch</label>
+          <select name="batch_id" class="form-select form-select-sm">
+            {% for b in entry_batches %}
+              <option value="{{ b.id }}">{{ b.name }} ({{ b.c_total }} students)</option>
+            {% empty %}
+              <option value="">No test batches created yet</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <hr class="my-2">
+        <div class="mb-2">
+          <label class="form-label small fw-bold mb-1">Output PDF Mode</label>
+          <select name="include_paper" class="form-select form-select-sm fw-semibold">
+            <option value="0">Personalized OMR Bubble Sheets Only (1 Page per Student)</option>
+            <option value="1">Combined Paper + Personalized OMR (Paper + OMR per Student)</option>
+          </select>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="pre_shade" value="1" id="pfPreShadeChk">
+          <label class="form-check-label small fw-semibold" for="pfPreShadeChk">Pre-shade each student's Roll Number bubbles on their OMR sheet</label>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-dark fw-bold"><i class="fas fa-file-pdf text-warning me-1"></i> Generate &amp; Download PDF</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: CLONE PAPER AS SET B/C/D -->
+<div class="modal fade" id="cloneSetModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <form method="post" action="{% url 'paper_clone_set' paper.id %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header py-2">
+        <h6 class="modal-title fw-bold">Clone Paper as New Set</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-2">
+          <label class="form-label small fw-bold">New Booklet Set Name</label>
+          <select name="new_set" class="form-select form-select-sm">
+            <option value="Set B">Set B</option>
+            <option value="Set C">Set C</option>
+            <option value="Set D">Set D</option>
+            <option value="Yellow">Yellow</option>
+            <option value="Green">Green</option>
+            <option value="Blue">Blue</option>
+          </select>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="shuffle" value="1" id="cloneShufChk" checked>
+          <label class="form-check-label small" for="cloneShufChk">Auto-shuffle questions inside each portion</label>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="submit" class="btn btn-sm btn-primary fw-bold w-100">Create Shuffled Set</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// Ctrl+Enter quick save in question statement
+document.getElementById("qStmtInp").addEventListener("keydown", function(e) {
+  if (e.ctrlKey && e.key === "Enter") {
+    document.getElementById("addQuestionForm").submit();
+  }
+});
+
+// Toggle MCQ options when question type changes
+document.getElementById("qTypeSel").addEventListener("change", function() {
+  document.getElementById("mcqOptionsWrap").classList.toggle("d-none", this.value !== "mcq");
+});
+
+// Inline Edit question
+document.querySelectorAll(".js-edit-q").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById("editQId").value = btn.dataset.id;
+    document.getElementById("qTypeSel").value = btn.dataset.type || "mcq";
+    document.getElementById("qAnsSel").value = btn.dataset.ans || "";
+    document.getElementById("qMarksInp").value = btn.dataset.marks || "1";
+    const pSel = document.getElementById("qPortionSel");
+    if (pSel) pSel.value = btn.dataset.portion || "";
+    document.getElementById("qStmtInp").value = btn.dataset.stmt || "";
+    document.getElementById("qOptA").value = btn.dataset.a || "";
+    document.getElementById("qOptB").value = btn.dataset.b || "";
+    document.getElementById("qOptC").value = btn.dataset.c || "";
+    document.getElementById("qOptD").value = btn.dataset.d || "";
+    document.getElementById("chkIncNone").checked = btn.dataset.none === "1";
+    document.getElementById("chkIncAll").checked = btn.dataset.all === "1";
+    document.getElementById("mcqOptionsWrap").classList.toggle("d-none", (btn.dataset.type || "mcq") !== "mcq");
+    document.getElementById("addQHeader").textContent = "Edit Question";
+    document.getElementById("btnSaveQLbl").textContent = "Update Question";
+    document.getElementById("btnCancelEdit").classList.remove("d-none");
+    document.getElementById("qStmtInp").focus();
+  });
+});
+
+document.getElementById("btnCancelEdit").addEventListener("click", () => {
+  document.getElementById("editQId").value = "";
+  document.getElementById("addQuestionForm").reset();
+  document.getElementById("addQHeader").textContent = "Add Question #{{ next_q_num }}";
+  document.getElementById("btnSaveQLbl").textContent = "Save Question";
+  document.getElementById("btnCancelEdit").classList.add("d-none");
+  document.getElementById("mcqOptionsWrap").classList.remove("d-none");
+});
+
+// AJAX manual bank picker
+function loadBankSearch() {
+  const subj = document.getElementById("bankSearchSubj").value;
+  const q = document.getElementById("bankSearchTxt").value;
+  const box = document.getElementById("bankSearchResults");
+  fetch(`{% url 'api_bank_search' %}?subject=${encodeURIComponent(subj)}&q=${encodeURIComponent(q)}`)
+    .then(r => r.json())
+    .then(data => {
+      if (!data.items || !data.items.length) {
+        box.innerHTML = '<div class="text-muted small text-center py-3">No matching questions found.</div>';
+        return;
+      }
+      box.innerHTML = data.items.map(it => `
+        <label class="d-flex align-items-start gap-2 border-bottom py-1 small" style="cursor:pointer;">
+          <input type="checkbox" name="bank_ids" value="${it.id}" class="form-check-input mt-1">
+          <div>
+            <span class="badge bg-primary-subtle text-primary">${it.subject}</span>
+            <span class="badge bg-light text-dark border">${it.class_label}</span>
+            ${it.portion_topic ? `<span class="badge bg-info-subtle text-info">${it.portion_topic}</span>` : ""}
+            <div class="fw-semibold mt-1">${it.statement}</div>
+          </div>
+        </label>
+      `).join("");
+    });
+}
+</script>
+{% endblock %}

@@ -37,7 +37,7 @@ class StudentForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["admission_no"].required = False
         self.fields["admission_no"].help_text = (
-            "Leave blank to auto-generate sequentially (e.g. 1001, 1002...)"
+            "Leave blank to auto-assign the next serial roll number in the selected class."
         )
         self.fields["father_name"].required = False
         self.fields["father_name"].help_text = "Optional if not known in advance"

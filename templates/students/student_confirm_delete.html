@@ -15,6 +15,10 @@
         <p class="text-muted mb-4">
           Are you sure you want to permanently delete <strong>{{ student.full_name }}</strong> (Admission #<strong>{{ student.admission_no }}</strong>, {{ student.current_class.name }})?
         </p>
+        <div class="alert alert-info text-start small">
+          <i class="fas fa-sync-alt me-1 text-primary"></i>
+          <strong>Auto-Serial:</strong> Remaining students in <strong>{{ student.current_class.name }}</strong> will automatically shift roll numbers to keep a continuous serial with no gaps.
+        </div>
         <div class="alert alert-warning text-start small">
           <i class="fas fa-info-circle me-1"></i>
           <strong>Warning:</strong> This will permanently delete this student along with their examination marks, fee ledger records, and enrollment data. This action cannot be undone.

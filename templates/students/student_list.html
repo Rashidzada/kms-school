@@ -32,6 +32,9 @@
     <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#importStudentModal">
       <i class="fas fa-file-upload me-1"></i> Import
     </button>
+    <button type="button" class="btn btn-outline-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#rollSerialPatternModal" {% if selected_class_obj %}data-class-id="{{ selected_class_obj.id }}"{% endif %} title="Customize class roll number serial pattern & auto-renumber">
+      <i class="fas fa-sort-numeric-down me-1"></i> Roll Serial Pattern
+    </button>
     <a href="{% url 'bulk_promote' %}" class="btn btn-outline-primary">
       <i class="fas fa-level-up-alt me-1"></i> Bulk Promote
     </a>
@@ -336,6 +339,9 @@
     <span class="badge bg-primary ms-2">{{ students|length }} Student{{ students|length|pluralize }} in this class</span>
   </div>
   <div class="d-flex gap-2 mt-1 mt-md-0">
+    <button type="button" class="btn btn-dark btn-sm fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#rollSerialPatternModal" data-class-id="{{ selected_class_obj.id }}">
+      <i class="fas fa-sort-numeric-down me-1 text-warning"></i> Serial Pattern ({{ selected_class_obj.roll_pattern_preview }})
+    </button>
     <a href="{% url 'student_list' %}" class="btn btn-outline-dark btn-sm" title="Show all classes">
       <i class="fas fa-times me-1"></i> Show All Classes
     </a>
@@ -557,6 +563,10 @@
               Class: <strong id="singleDeleteStudentClass">-</strong>
             </div>
           </div>
+          <div class="alert alert-info small mb-2 py-2">
+            <i class="fas fa-sync-alt me-1 text-primary"></i>
+            <strong>Auto-Serial:</strong> Remaining students in this class will automatically re-serialize continuously with no broken roll numbers.
+          </div>
           <div class="alert alert-warning small mb-0">
             <i class="fas fa-exclamation-circle me-1"></i>
             This will permanently remove the student, their exam marks, fee ledgers, and attendance records. This cannot be undone.
@@ -588,6 +598,10 @@
           You have selected <strong id="bulkModalCount" class="text-danger">0</strong> student(s) for permanent deletion.
         </p>
         <div id="bulkModalClassesBreakdown" class="my-2 p-2 bg-light rounded border small"></div>
+        <div class="alert alert-info small mb-2 py-2">
+          <i class="fas fa-sync-alt me-1 text-primary"></i>
+          <strong>Auto-Serial:</strong> Remaining students in each affected class will automatically re-serialize continuously with no gaps.
+        </div>
         <div class="alert alert-danger small mb-0">
           <i class="fas fa-exclamation-triangle me-1"></i>
           <strong>Warning:</strong> All selected students along with their examination marks and fee ledgers will be permanently deleted from the database.
@@ -854,4 +868,6 @@ document.addEventListener("DOMContentLoaded", function() {
   });
 });
 </script>
+
+{% include 'students/_roll_serial_pattern_modal.html' %}
 {% endblock %}

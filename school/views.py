@@ -355,9 +355,13 @@ def session_list(request):
 
 @login_required
 def class_list(request):
+    import json
+    from django.db.models import Count
+    from students.models import Student
+    from students.roll_utils import ensure_class_roll_pattern
     from teachers.models import Teacher
 
-    classes = ClassLevel.objects.prefetch_related("sections__teacher").all()
+    classes = list(ClassLevel.objects.prefetch_related("sections__teacher").all())
     all_teachers = Teacher.objects.filter(status="Active").order_by("teacher_id")
 
     if request.method == "POST":
@@ -369,6 +373,27 @@ def class_list(request):
     else:
         form = ClassLevelForm()
 
+    active_counts = dict(
+        Student.objects.filter(status="Active")
+        .values("current_class_id")
+        .annotate(cnt=Count("id"))
+        .values_list("current_class_id", "cnt")
+    )
+    class_roll_configs = {}
+    for c in classes:
+        eff_prefix, eff_start, eff_pad, eff_suffix = ensure_class_roll_pattern(c, save=False)
+        c.active_student_count = active_counts.get(c.id, 0)
+        class_roll_configs[str(c.id)] = {
+            "id": c.id,
+            "name": c.name,
+            "prefix": eff_prefix,
+            "start": eff_start,
+            "zero_pad": eff_pad,
+            "suffix": eff_suffix,
+            "auto_reserial": bool(c.auto_reserial_on_delete),
+            "active_count": c.active_student_count,
+        }
+
     section_form = SectionForm()
     return render(
         request,
@@ -378,6 +403,7 @@ def class_list(request):
             "form": form,
             "section_form": section_form,
             "all_teachers": all_teachers,
+            "class_roll_configs_json": json.dumps(class_roll_configs),
         },
     )
 

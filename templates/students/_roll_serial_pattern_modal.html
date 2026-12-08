@@ -1,0 +1,208 @@
+{% comment %}
+  Reusable Roll Number Serial & Custom Pattern Modal.
+  Used in Student Directory and Classes & Sections pages.
+  Trigger buttons can pass data-class-id="<id>" to pre-select a class.
+{% endcomment %}
+<div class="modal fade" id="rollSerialPatternModal" tabindex="-1" aria-labelledby="rollSerialPatternModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="post" action="{% url 'update_class_roll_serial' %}" id="rollSerialModalForm">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="hidden" name="apply_scope" id="rspModalApplyScope" value="single">
+
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold" id="rollSerialPatternModalLabel">
+            <i class="fas fa-sort-numeric-down text-warning me-2"></i> Class Roll Number Serial &amp; Custom Pattern
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <p class="text-muted small mb-3">
+            Configure your desired starting serial number and custom pattern for any class. Whenever a student is deleted from the portal, the remaining students in that class automatically re-number continuously with no broken serials.
+          </p>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold small">Select Class *</label>
+              <select name="class_id" id="rspModalClassSelect" class="form-select fw-bold" required>
+                {% for c in classes %}
+                <option value="{{ c.id }}" {% if selected_class_obj and selected_class_obj.id == c.id %}selected{% endif %}>
+                  {{ c.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-bold small">Student Ordering</label>
+              <select name="order_by" id="rspModalOrderBy" class="form-select">
+                <option value="current">Keep Current Roll Order (Recommended)</option>
+                <option value="name">Sort Alphabetically (A–Z by Name)</option>
+                <option value="id">Sort by Registration / Admission Order</option>
+              </select>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+              <label class="form-label fw-bold small">Prefix <span class="text-muted fw-normal">(Optional)</span></label>
+              <input type="text" name="roll_prefix" id="rspModalPrefix" class="form-control font-monospace" maxlength="20" placeholder="e.g. KMS-">
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+              <label class="form-label fw-bold small">Start Number *</label>
+              <input type="number" name="roll_start_number" id="rspModalStart" class="form-control font-monospace fw-bold" min="0" required placeholder="e.g. 100">
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+              <label class="form-label fw-bold small">Zero Padding</label>
+              <select name="roll_zero_pad" id="rspModalZeroPad" class="form-select">
+                <option value="0">None (100, 101)</option>
+                <option value="2">2 Digits (01, 02)</option>
+                <option value="3">3 Digits (001, 002)</option>
+                <option value="4">4 Digits (0001)</option>
+                <option value="5">5 Digits (00001)</option>
+              </select>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+              <label class="form-label fw-bold small">Suffix <span class="text-muted fw-normal">(Optional)</span></label>
+              <input type="text" name="roll_suffix" id="rspModalSuffix" class="form-control font-monospace" maxlength="20" placeholder="e.g. -A">
+            </div>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="mt-3 d-flex flex-wrap align-items-center gap-1">
+            <span class="small fw-bold text-muted me-1"><i class="fas fa-magic text-primary me-1"></i>Quick Presets:</span>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rsp-modal-preset" data-prefix="" data-start="100" data-pad="0" data-suffix="">100, 101, 102...</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rsp-modal-preset" data-prefix="" data-start="101" data-pad="0" data-suffix="">101, 102, 103...</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rsp-modal-preset" data-prefix="" data-start="1" data-pad="2" data-suffix="">01, 02, 03...</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rsp-modal-preset" data-prefix="KMS-" data-start="100" data-pad="0" data-suffix="">KMS-100, KMS-101...</button>
+          </div>
+
+          <!-- Live Preview Box -->
+          <div class="alert alert-light border mt-3 mb-3 py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="small fw-bold text-secondary"><i class="fas fa-eye me-1 text-primary"></i> Live Serial Preview:</span>
+            <span id="rspModalLivePreview" class="fw-bold text-primary font-monospace">-</span>
+          </div>
+
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" name="auto_reserial_on_delete" value="1" id="rspModalAutoToggle" checked>
+            <label class="form-check-label small fw-semibold text-dark" for="rspModalAutoToggle">
+              Automatically re-serialize remaining students in this class whenever any student is deleted
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer d-flex flex-wrap justify-content-between">
+          <button type="submit" class="btn btn-outline-dark btn-sm fw-bold" onclick="document.getElementById('rspModalApplyScope').value='all'; return confirm('Re-serialize ALL active classes using each class\'s own saved serial pattern?');">
+            <i class="fas fa-sync-alt me-1"></i> Re-Serialize All Classes
+          </button>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm fw-bold px-3" onclick="document.getElementById('rspModalApplyScope').value='single';">
+              <i class="fas fa-save me-1"></i> Save Pattern &amp; Re-Number Class
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script id="rspModalConfigsData" type="application/json">{{ class_roll_configs_json|safe }}</script>
+<script>
+(function() {
+  var dataEl = document.getElementById("rspModalConfigsData");
+  var modalEl = document.getElementById("rollSerialPatternModal");
+  if (!dataEl || !modalEl) return;
+
+  var configs = {};
+  try { configs = JSON.parse(dataEl.textContent || "{}"); } catch (e) { configs = {}; }
+
+  var classSel = document.getElementById("rspModalClassSelect");
+  var prefixInp = document.getElementById("rspModalPrefix");
+  var startInp = document.getElementById("rspModalStart");
+  var padSel = document.getElementById("rspModalZeroPad");
+  var suffixInp = document.getElementById("rspModalSuffix");
+  var autoChk = document.getElementById("rspModalAutoToggle");
+  var previewEl = document.getElementById("rspModalLivePreview");
+
+  function fmtRoll(num, prefix, pad, suffix) {
+    var s = String(num);
+    if (pad > 1 && s.length < pad) {
+      s = "0".repeat(pad - s.length) + s;
+    }
+    return (prefix || "") + s + (suffix || "");
+  }
+
+  function updatePreview() {
+    if (!previewEl) return;
+    var cid = classSel ? classSel.value : "";
+    var cfg = configs[cid] || { active_count: 0 };
+    var prefix = prefixInp ? prefixInp.value.trim() : "";
+    var start = parseInt(startInp ? startInp.value : "1", 10);
+    if (isNaN(start) || start < 0) start = 1;
+    var pad = parseInt(padSel ? padSel.value : "0", 10) || 0;
+    var suffix = suffixInp ? suffixInp.value.trim() : "";
+    var count = cfg.active_count || 0;
+
+    var r1 = fmtRoll(start, prefix, pad, suffix);
+    var r2 = fmtRoll(start + 1, prefix, pad, suffix);
+    var r3 = fmtRoll(start + 2, prefix, pad, suffix);
+    if (count > 3) {
+      var rLast = fmtRoll(start + count - 1, prefix, pad, suffix);
+      previewEl.textContent = r1 + ", " + r2 + ", " + r3 + " ... " + rLast + " (" + count + " students)";
+    } else if (count > 0) {
+      var arr = [];
+      for (var i = 0; i < count; i++) arr.push(fmtRoll(start + i, prefix, pad, suffix));
+      previewEl.textContent = arr.join(", ") + " (" + count + " student" + (count === 1 ? "" : "s") + ")";
+    } else {
+      previewEl.textContent = r1 + ", " + r2 + ", " + r3 + "... (0 active students)";
+    }
+  }
+
+  function loadClassConfig() {
+    if (!classSel) return;
+    var cfg = configs[classSel.value];
+    if (!cfg) return;
+    if (prefixInp) prefixInp.value = cfg.prefix || "";
+    if (startInp) startInp.value = (cfg.start !== null && cfg.start !== undefined) ? cfg.start : 1;
+    if (padSel) padSel.value = String(cfg.zero_pad || 0);
+    if (suffixInp) suffixInp.value = cfg.suffix || "";
+    if (autoChk) autoChk.checked = !!cfg.auto_reserial;
+    updatePreview();
+  }
+
+  if (classSel) {
+    classSel.addEventListener("change", loadClassConfig);
+  }
+  [prefixInp, startInp, padSel, suffixInp].forEach(function(el) {
+    if (el) {
+      el.addEventListener("input", updatePreview);
+      el.addEventListener("change", updatePreview);
+    }
+  });
+
+  modalEl.addEventListener("show.bs.modal", function(evt) {
+    var trigger = evt.relatedTarget;
+    if (trigger && classSel) {
+      var targetClassId = trigger.getAttribute("data-class-id");
+      if (targetClassId) {
+        classSel.value = targetClassId;
+      }
+    }
+    loadClassConfig();
+  });
+
+  modalEl.querySelectorAll(".js-rsp-modal-preset").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      if (prefixInp) prefixInp.value = btn.getAttribute("data-prefix") || "";
+      if (startInp) startInp.value = btn.getAttribute("data-start") || "100";
+      if (padSel) padSel.value = btn.getAttribute("data-pad") || "0";
+      if (suffixInp) suffixInp.value = btn.getAttribute("data-suffix") || "";
+      updatePreview();
+    });
+  });
+})();
+</script>

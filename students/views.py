@@ -12,6 +12,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from finance.models import StudentFeeLedger
 from finance.utils import (
@@ -24,6 +25,12 @@ from school.models import AcademicSession, ClassLevel, Section, SchoolSetting
 from school.whatsapp_utils import build_student_dues_reminder_msg
 from .forms import FamilyHouseholdForm, SinglePromoteForm, StudentForm, StudentWithdrawForm
 from .models import FamilyHousehold, PromotionHistory, Student, StudentAttendance
+from .roll_utils import (
+    ensure_class_roll_pattern,
+    reserialize_class_students,
+    student_roll_sort_key,
+    suppress_auto_reserial,
+)
 
 
 def compute_students_fee_ledger_map(students_list, active_session=None):
@@ -170,6 +177,7 @@ def student_list(request):
 
     active_session = AcademicSession.objects.filter(is_active=True).first() or AcademicSession.objects.first()
     students_list = list(students_qs)
+    students_list.sort(key=lambda s: (s.current_class_id or 0, student_roll_sort_key(s)))
     compute_students_fee_ledger_map(students_list, active_session=active_session)
 
     # 1. School-wide Global Demographics (across ALL active students)
@@ -250,9 +258,31 @@ def student_list(request):
     elif fee_status == "cleared":
         students_list = [s for s in students_list if not s.has_dues]
 
-    classes = ClassLevel.objects.all()
+    classes = list(ClassLevel.objects.all().order_by("id"))
     sections = Section.objects.all()
     selected_class_obj = ClassLevel.objects.filter(id=class_id).first() if class_id else None
+
+    # Build per-class roll serial config map for the Roll Serial Pattern modal
+    from django.db.models import Count
+    class_active_counts = dict(
+        Student.objects.filter(status="Active")
+        .values("current_class_id")
+        .annotate(cnt=Count("id"))
+        .values_list("current_class_id", "cnt")
+    )
+    class_roll_configs = {}
+    for c in classes:
+        eff_prefix, eff_start, eff_pad, eff_suffix = ensure_class_roll_pattern(c, save=False)
+        class_roll_configs[str(c.id)] = {
+            "id": c.id,
+            "name": c.name,
+            "prefix": eff_prefix,
+            "start": eff_start,
+            "zero_pad": eff_pad,
+            "suffix": eff_suffix,
+            "auto_reserial": bool(c.auto_reserial_on_delete),
+            "active_count": class_active_counts.get(c.id, 0),
+        }
 
     context = {
         "students": students_list,
@@ -261,6 +291,7 @@ def student_list(request):
         "query": query,
         "selected_class": class_id,
         "selected_class_obj": selected_class_obj,
+        "class_roll_configs_json": json.dumps(class_roll_configs),
         "selected_section": section_id,
         "selected_gender": gender,
         "selected_status": status,
@@ -972,6 +1003,7 @@ def export_students_excel(request):
 
     active_session = AcademicSession.objects.filter(is_active=True).first() or AcademicSession.objects.first()
     students_list = list(students_qs)
+    students_list.sort(key=lambda s: (s.current_class_id or 0, student_roll_sort_key(s)))
     compute_students_fee_ledger_map(students_list, active_session=active_session)
 
     if fee_status == "has_dues":
@@ -1265,19 +1297,45 @@ def import_students_excel(request):
 @login_required
 def student_delete(request, pk):
     """
-    Deletes an individual student record and all associated records cleanly.
+    Deletes an individual student record and automatically re-serializes
+    the remaining active students in that student's class so roll numbers stay continuous.
     """
     student = get_object_or_404(Student, pk=pk)
     name = student.full_name
     adm = student.admission_no
-    class_name = student.current_class.name if student.current_class else ""
+    class_level = student.current_class
+    class_name = class_level.name if class_level else ""
+    was_active = student.status == "Active"
     next_url = request.POST.get("next") or request.GET.get("next") or request.META.get("HTTP_REFERER") or "/students/"
+    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = "/students/"
 
     if request.method == "POST":
         try:
+            reserial_summary = None
             with transaction.atomic():
-                student.delete()
-            messages.success(request, f"Student '{name}' (Adm #{adm}, {class_name}) was successfully deleted.")
+                with suppress_auto_reserial():
+                    if was_active and class_level and class_level.auto_reserial_on_delete:
+                        ensure_class_roll_pattern(class_level, save=True)
+                    student.delete()
+                    if was_active and class_level and class_level.auto_reserial_on_delete:
+                        reserial_summary = reserialize_class_students(
+                            class_level, order_by="current", save_pattern=False
+                        )
+
+            msg = f"Student '{name}' (Roll #{adm}, {class_name}) was successfully deleted."
+            if reserial_summary and reserial_summary["total_count"] > 0:
+                if reserial_summary["updated_count"] > 0:
+                    msg += (
+                        f" Remaining {reserial_summary['total_count']} student(s) in {class_name} "
+                        f"auto-updated to continuous serial {reserial_summary['first_roll']} – {reserial_summary['last_roll']}."
+                    )
+                else:
+                    msg += (
+                        f" {class_name} serial remains continuous "
+                        f"({reserial_summary['first_roll']} – {reserial_summary['last_roll']})."
+                    )
+            messages.success(request, msg)
         except Exception as e:
             messages.error(request, f"Error deleting student '{name}': {str(e)}")
         return redirect(next_url)
@@ -1291,24 +1349,49 @@ def student_delete(request, pk):
 @login_required
 def student_bulk_delete(request):
     """
-    Bulk deletes selected students by their primary keys.
+    Bulk deletes selected students by their primary keys and automatically
+    re-serializes each affected class cleanly in a single pass.
     """
     if request.method != "POST":
         return redirect("student_list")
 
     student_ids = request.POST.getlist("student_ids")
     next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or "/students/"
+    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = "/students/"
 
     if not student_ids:
         messages.warning(request, "No students were selected for deletion.")
         return redirect(next_url)
 
     try:
+        reserial_notes = []
         with transaction.atomic():
             qs = Student.objects.filter(id__in=student_ids)
+            affected_class_ids = list(
+                qs.filter(status="Active", current_class__isnull=False)
+                .values_list("current_class_id", flat=True)
+                .distinct()
+            )
+            affected_classes = list(ClassLevel.objects.filter(id__in=affected_class_ids))
             count = qs.count()
-            qs.delete()
-        messages.success(request, f"Successfully deleted {count} selected student(s).")
+            with suppress_auto_reserial():
+                for cl in affected_classes:
+                    if cl.auto_reserial_on_delete:
+                        ensure_class_roll_pattern(cl, save=True)
+                qs.delete()
+                for cl in affected_classes:
+                    if cl.auto_reserial_on_delete:
+                        res = reserialize_class_students(cl, order_by="current", save_pattern=False)
+                        if res["total_count"] > 0:
+                            reserial_notes.append(
+                                f"{cl.name}: {res['first_roll']}–{res['last_roll']}"
+                            )
+
+        msg = f"Successfully deleted {count} selected student(s)."
+        if reserial_notes:
+            msg += " Auto-updated serials — " + "; ".join(reserial_notes) + "."
+        messages.success(request, msg)
     except Exception as e:
         messages.error(request, f"Error deleting selected students: {str(e)}")
 
@@ -1324,16 +1407,113 @@ def class_students_delete(request, class_id):
         return redirect("student_list")
 
     class_level = get_object_or_404(ClassLevel, id=class_id)
-    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or f"/students/?current_class={class_id}"
+    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or f"/students/?class={class_id}"
+    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = f"/students/?class={class_id}"
 
     try:
         with transaction.atomic():
-            qs = Student.objects.filter(current_class=class_level)
-            count = qs.count()
-            qs.delete()
+            with suppress_auto_reserial():
+                qs = Student.objects.filter(current_class=class_level)
+                count = qs.count()
+                qs.delete()
         messages.success(request, f"Successfully deleted all {count} student(s) from {class_level.name}.")
     except Exception as e:
         messages.error(request, f"Error deleting students of {class_level.name}: {str(e)}")
+
+    return redirect(next_url)
+
+
+@login_required
+def update_class_roll_serial(request):
+    """
+    Configures a class's custom Roll Number / Serial Pattern (prefix, start number,
+    zero-padding, suffix, sort order, and auto-reserialize on delete toggle) and
+    immediately re-serializes all active students in that class (or all classes).
+    """
+    if request.method != "POST":
+        return redirect("roll_number_slips")
+
+    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or reverse("roll_number_slips")
+    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = reverse("roll_number_slips")
+
+    apply_scope = request.POST.get("apply_scope", "single").strip()
+    order_by = request.POST.get("order_by", "current").strip()
+    if order_by not in ("current", "name", "id"):
+        order_by = "current"
+
+    if apply_scope == "all":
+        total_updated = 0
+        classes_processed = 0
+        try:
+            with transaction.atomic():
+                for cl in ClassLevel.objects.all().order_by("id"):
+                    ensure_class_roll_pattern(cl, save=True)
+                    res = reserialize_class_students(cl, order_by=order_by, save_pattern=False)
+                    if res["total_count"] > 0:
+                        classes_processed += 1
+                        total_updated += res["updated_count"]
+            messages.success(
+                request,
+                f"Re-serialized all {classes_processed} active classes using each class's serial pattern "
+                f"({total_updated} student roll number(s) updated).",
+            )
+        except Exception as e:
+            messages.error(request, f"Failed to re-serialize all classes: {str(e)}")
+        return redirect(next_url)
+
+    class_id = request.POST.get("class_id") or request.POST.get("roll_class_id")
+    class_level = ClassLevel.objects.filter(id=class_id).first()
+    if not class_level:
+        messages.error(request, "Please select a valid class to update its roll number serial pattern.")
+        return redirect(next_url)
+
+    roll_prefix = request.POST.get("roll_prefix", "").strip()[:20]
+    roll_suffix = request.POST.get("roll_suffix", "").strip()[:20]
+    auto_reserial_on_delete = request.POST.get("auto_reserial_on_delete") in ("1", "true", "on", "yes")
+
+    raw_start = request.POST.get("roll_start_number", "").strip()
+    try:
+        start_number = int(raw_start)
+        if start_number < 0:
+            raise ValueError("Start number must be 0 or greater.")
+    except (TypeError, ValueError):
+        messages.error(request, "Starting serial number must be a valid non-negative integer (e.g. 1, 100, 101).")
+        return redirect(next_url)
+
+    raw_pad = request.POST.get("roll_zero_pad", "0").strip()
+    try:
+        zero_pad = max(0, min(10, int(raw_pad or 0)))
+    except (TypeError, ValueError):
+        zero_pad = 0
+
+    try:
+        res = reserialize_class_students(
+            class_level,
+            prefix=roll_prefix,
+            start_number=start_number,
+            zero_pad=zero_pad,
+            suffix=roll_suffix,
+            order_by=order_by,
+            save_pattern=True,
+            auto_reserial_on_delete=auto_reserial_on_delete,
+        )
+        auto_txt = "Auto-Serial on Delete: ON" if auto_reserial_on_delete else "Auto-Serial on Delete: OFF"
+        if res["total_count"] > 0:
+            messages.success(
+                request,
+                f"Updated {class_level.name} serial pattern ({res['pattern_preview']}) — "
+                f"{res['total_count']} student(s) numbered {res['first_roll']} – {res['last_roll']} "
+                f"({res['updated_count']} changed). [{auto_txt}]",
+            )
+        else:
+            messages.success(
+                request,
+                f"Saved {class_level.name} serial pattern ({res['pattern_preview']}). [{auto_txt}]",
+            )
+    except Exception as e:
+        messages.error(request, f"Error updating serial pattern for {class_level.name}: {str(e)}")
 
     return redirect(next_url)
 

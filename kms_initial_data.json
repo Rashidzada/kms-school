@@ -3,7 +3,7 @@
   "model": "auth.user",
   "fields": {
     "password": "pbkdf2_sha256$1500000$oroRGKfesmnyoiyPb3z3Vx$tjgTa2VgIBu82nh/OFeR3GBDIfhK30LjqDEXMh7eTms=",
-    "last_login": "2026-12-02T10:05:52.127Z",
+    "last_login": "2026-12-08T13:11:44.741Z",
     "is_superuser": true,
     "username": "admin",
     "first_name": "Dr. Farman",
@@ -51,9 +51,9 @@
     "default_backup_email": "",
     "backup_send_sql": true,
     "backup_send_excel": true,
-    "last_auto_backup_at": "2026-12-02T08:03:55.228Z",
+    "last_auto_backup_at": "2026-12-08T11:08:06.705Z",
     "last_auto_backup_status": "Saved Locally & Safe Drive",
-    "last_auto_backup_message": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261202_1302.sql, KMS_Full_Master_Backup_20261202_1302.xlsx).",
+    "last_auto_backup_message": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261208_1607.sql, KMS_Full_Master_Backup_20261208_1607.xlsx).",
     "safe_backup_folder": "D:\\School_Backups",
     "auto_backup_mode": "background",
     "auto_backup_preferred_time": "14:00:00",
@@ -611,6 +611,34 @@
   }
 },
 {
+  "model": "school.backuphistorylog",
+  "pk": 59,
+  "fields": {
+    "backup_type": "Auto Daily Email Backup",
+    "status": "Saved Locally",
+    "sender_email": "",
+    "recipient_emails": "",
+    "sql_filename": "KMS_Full_PostgreSQL_Backup_20261204_1540.sql",
+    "excel_filename": "KMS_Full_Master_Backup_20261204_1540.xlsx",
+    "details": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261204_1540.sql, KMS_Full_Master_Backup_20261204_1540.xlsx).",
+    "created_at": "2026-12-04T10:41:39.515Z"
+  }
+},
+{
+  "model": "school.backuphistorylog",
+  "pk": 60,
+  "fields": {
+    "backup_type": "Auto Daily Email Backup",
+    "status": "Saved Locally",
+    "sender_email": "",
+    "recipient_emails": "",
+    "sql_filename": "KMS_Full_PostgreSQL_Backup_20261208_1607.sql",
+    "excel_filename": "KMS_Full_Master_Backup_20261208_1607.xlsx",
+    "details": "Full Backup successfully generated and saved offline to D:\\School_Backups (KMS_Full_PostgreSQL_Backup_20261208_1607.sql, KMS_Full_Master_Backup_20261208_1607.xlsx).",
+    "created_at": "2026-12-08T11:08:06.939Z"
+  }
+},
+{
   "model": "school.academicsession",
   "pk": 1,
   "fields": {
@@ -646,7 +674,12 @@
   "fields": {
     "name": "Nursery",
     "level": "Prep",
-    "monthly_fee": "2500.00"
+    "monthly_fee": "2500.00",
+    "roll_prefix": "",
+    "roll_start_number": 1,
+    "roll_zero_pad": 2,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -655,7 +688,12 @@
   "fields": {
     "name": "Prep",
     "level": "Prep",
-    "monthly_fee": "2800.00"
+    "monthly_fee": "2800.00",
+    "roll_prefix": "",
+    "roll_start_number": 51,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -664,7 +702,12 @@
   "fields": {
     "name": "Class 1",
     "level": "Primary",
-    "monthly_fee": "3000.00"
+    "monthly_fee": "3000.00",
+    "roll_prefix": "",
+    "roll_start_number": 101,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -673,7 +716,12 @@
   "fields": {
     "name": "Class 2",
     "level": "Primary",
-    "monthly_fee": "3000.00"
+    "monthly_fee": "3000.00",
+    "roll_prefix": "",
+    "roll_start_number": 201,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -682,7 +730,12 @@
   "fields": {
     "name": "Class 3",
     "level": "Primary",
-    "monthly_fee": "3200.00"
+    "monthly_fee": "3200.00",
+    "roll_prefix": "",
+    "roll_start_number": 301,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -691,7 +744,12 @@
   "fields": {
     "name": "Class 4",
     "level": "Primary",
-    "monthly_fee": "3200.00"
+    "monthly_fee": "3200.00",
+    "roll_prefix": "",
+    "roll_start_number": 401,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -700,7 +758,12 @@
   "fields": {
     "name": "Class 5",
     "level": "Primary",
-    "monthly_fee": "3500.00"
+    "monthly_fee": "3500.00",
+    "roll_prefix": "",
+    "roll_start_number": 501,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -709,7 +772,12 @@
   "fields": {
     "name": "Class 6",
     "level": "Middle",
-    "monthly_fee": "3800.00"
+    "monthly_fee": "3800.00",
+    "roll_prefix": "",
+    "roll_start_number": 601,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -718,7 +786,12 @@
   "fields": {
     "name": "Class 7",
     "level": "Middle",
-    "monthly_fee": "4000.00"
+    "monthly_fee": "4000.00",
+    "roll_prefix": "",
+    "roll_start_number": 701,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -727,7 +800,12 @@
   "fields": {
     "name": "Class 8",
     "level": "Middle",
-    "monthly_fee": "4200.00"
+    "monthly_fee": "4200.00",
+    "roll_prefix": "",
+    "roll_start_number": 801,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -736,7 +814,12 @@
   "fields": {
     "name": "Class 9",
     "level": "High",
-    "monthly_fee": "4800.00"
+    "monthly_fee": "4800.00",
+    "roll_prefix": "",
+    "roll_start_number": 901,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -745,7 +828,12 @@
   "fields": {
     "name": "Class 10",
     "level": "High",
-    "monthly_fee": "5000.00"
+    "monthly_fee": "5000.00",
+    "roll_prefix": "",
+    "roll_start_number": 1001,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -754,7 +842,12 @@
   "fields": {
     "name": "1st Year Pre-Medical",
     "level": "Higher Secondary",
-    "monthly_fee": "6500.00"
+    "monthly_fee": "6500.00",
+    "roll_prefix": "",
+    "roll_start_number": null,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -763,7 +856,12 @@
   "fields": {
     "name": "2nd Year Pre-Medical",
     "level": "Higher Secondary",
-    "monthly_fee": "6800.00"
+    "monthly_fee": "6800.00",
+    "roll_prefix": "",
+    "roll_start_number": null,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -772,7 +870,12 @@
   "fields": {
     "name": "1st Year Pre-Engineering",
     "level": "Higher Secondary",
-    "monthly_fee": "6500.00"
+    "monthly_fee": "6500.00",
+    "roll_prefix": "",
+    "roll_start_number": null,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -781,7 +884,12 @@
   "fields": {
     "name": "2nd Year Pre-Engineering",
     "level": "Higher Secondary",
-    "monthly_fee": "6800.00"
+    "monthly_fee": "6800.00",
+    "roll_prefix": "",
+    "roll_start_number": null,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -790,7 +898,12 @@
   "fields": {
     "name": "ICS 1st Year",
     "level": "Higher Secondary",
-    "monthly_fee": "6000.00"
+    "monthly_fee": "6000.00",
+    "roll_prefix": "",
+    "roll_start_number": null,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -799,7 +912,12 @@
   "fields": {
     "name": "ICS 2nd Year",
     "level": "Higher Secondary",
-    "monthly_fee": "6200.00"
+    "monthly_fee": "6200.00",
+    "roll_prefix": "",
+    "roll_start_number": null,
+    "roll_zero_pad": 0,
+    "roll_suffix": "",
+    "auto_reserial_on_delete": true
   }
 },
 {
@@ -12930,93 +13048,9 @@
 },
 {
   "model": "students.student",
-  "pk": 798,
-  "fields": {
-    "admission_no": "02",
-    "admission_date": "2026-09-21",
-    "full_name": "FARMAN ULLH",
-    "father_name": "FAREEN KHAN",
-    "dob": "2015-01-01",
-    "gender": "Male",
-    "tribe_caste": "",
-    "father_occupation": "",
-    "residence": "",
-    "contact_number": "",
-    "profile_picture": "students/farman_ali_peMpZHx.jpg",
-    "current_class": 1,
-    "current_section": 1,
-    "family": null,
-    "status": "Active",
-    "inactive_date": null,
-    "remarks": "",
-    "withdrawal_date": null,
-    "class_at_withdrawal": "",
-    "arrears_at_withdrawal": "0.00",
-    "custom_monthly_fee": null,
-    "is_fee_free": false
-  }
-},
-{
-  "model": "students.student",
-  "pk": 799,
-  "fields": {
-    "admission_no": "03",
-    "admission_date": "2026-09-21",
-    "full_name": "AYAN KHAN",
-    "father_name": "NAZIR MUHD",
-    "dob": "2015-01-01",
-    "gender": "Male",
-    "tribe_caste": "",
-    "father_occupation": "",
-    "residence": "",
-    "contact_number": "",
-    "profile_picture": "",
-    "current_class": 1,
-    "current_section": 1,
-    "family": null,
-    "status": "Active",
-    "inactive_date": null,
-    "remarks": "",
-    "withdrawal_date": null,
-    "class_at_withdrawal": "",
-    "arrears_at_withdrawal": "0.00",
-    "custom_monthly_fee": null,
-    "is_fee_free": false
-  }
-},
-{
-  "model": "students.student",
-  "pk": 800,
-  "fields": {
-    "admission_no": "04",
-    "admission_date": "2026-09-21",
-    "full_name": "ATTA ULLAH",
-    "father_name": "WALI KHAN",
-    "dob": "2015-01-01",
-    "gender": "Male",
-    "tribe_caste": "",
-    "father_occupation": "",
-    "residence": "",
-    "contact_number": "",
-    "profile_picture": "",
-    "current_class": 1,
-    "current_section": 1,
-    "family": null,
-    "status": "Active",
-    "inactive_date": null,
-    "remarks": "",
-    "withdrawal_date": null,
-    "class_at_withdrawal": "",
-    "arrears_at_withdrawal": "0.00",
-    "custom_monthly_fee": null,
-    "is_fee_free": false
-  }
-},
-{
-  "model": "students.student",
   "pk": 801,
   "fields": {
-    "admission_no": "05",
+    "admission_no": "02",
     "admission_date": "2026-09-21",
     "full_name": "ABUBAKAR KHAN",
     "father_name": "EZAT KHAN",
@@ -13044,7 +13078,7 @@
   "model": "students.student",
   "pk": 802,
   "fields": {
-    "admission_no": "06",
+    "admission_no": "03",
     "admission_date": "2026-09-21",
     "full_name": "AYAN KHAN",
     "father_name": "SSSSSS",
@@ -13072,7 +13106,7 @@
   "model": "students.student",
   "pk": 803,
   "fields": {
-    "admission_no": "07",
+    "admission_no": "04",
     "admission_date": "2026-09-21",
     "full_name": "ABUBAKAR KHAN",
     "father_name": "ABDUL JALAL",
@@ -13100,7 +13134,7 @@
   "model": "students.student",
   "pk": 804,
   "fields": {
-    "admission_no": "08",
+    "admission_no": "05",
     "admission_date": "2026-09-21",
     "full_name": "ZAHID KHAN",
     "father_name": "NAJIB KHAN",
@@ -13128,7 +13162,7 @@
   "model": "students.student",
   "pk": 805,
   "fields": {
-    "admission_no": "09",
+    "admission_no": "06",
     "admission_date": "2026-09-21",
     "full_name": "HASNAN KHAN",
     "father_name": "KHUSHRANG KHAN",
@@ -13156,7 +13190,7 @@
   "model": "students.student",
   "pk": 806,
   "fields": {
-    "admission_no": "10",
+    "admission_no": "07",
     "admission_date": "2026-09-21",
     "full_name": "MUHD AYAN KHAN",
     "father_name": "SYED NAWAB",
@@ -13182,37 +13216,9 @@
 },
 {
   "model": "students.student",
-  "pk": 807,
-  "fields": {
-    "admission_no": "11",
-    "admission_date": "2026-09-21",
-    "full_name": "MALANG JAN",
-    "father_name": "ANWAR KHAN",
-    "dob": "2015-01-01",
-    "gender": "Male",
-    "tribe_caste": "",
-    "father_occupation": "",
-    "residence": "",
-    "contact_number": "",
-    "profile_picture": "",
-    "current_class": 1,
-    "current_section": 1,
-    "family": null,
-    "status": "Active",
-    "inactive_date": null,
-    "remarks": "",
-    "withdrawal_date": null,
-    "class_at_withdrawal": "",
-    "arrears_at_withdrawal": "0.00",
-    "custom_monthly_fee": null,
-    "is_fee_free": false
-  }
-},
-{
-  "model": "students.student",
   "pk": 808,
   "fields": {
-    "admission_no": "12",
+    "admission_no": "08",
     "admission_date": "2026-09-21",
     "full_name": "SHOAIB KHAN",
     "father_name": "ANWAR KHAN",
@@ -13240,7 +13246,7 @@
   "model": "students.student",
   "pk": 809,
   "fields": {
-    "admission_no": "13",
+    "admission_no": "09",
     "admission_date": "2026-09-21",
     "full_name": "MUHD SAFWAN",
     "father_name": "DDDDD",
@@ -13268,7 +13274,7 @@
   "model": "students.student",
   "pk": 810,
   "fields": {
-    "admission_no": "14",
+    "admission_no": "10",
     "admission_date": "2026-09-21",
     "full_name": "MUHD DANISH",
     "father_name": "AKHTAR HUSSAIN",
@@ -13296,7 +13302,7 @@
   "model": "students.student",
   "pk": 811,
   "fields": {
-    "admission_no": "15",
+    "admission_no": "11",
     "admission_date": "2026-09-21",
     "full_name": "BURHAN KHAN",
     "father_name": "GUL NAWAB",
@@ -13324,7 +13330,7 @@
   "model": "students.student",
   "pk": 812,
   "fields": {
-    "admission_no": "16",
+    "admission_no": "12",
     "admission_date": "2026-09-21",
     "full_name": "RAHAT ALI",
     "father_name": "XXXXXX",
@@ -13352,7 +13358,7 @@
   "model": "students.student",
   "pk": 813,
   "fields": {
-    "admission_no": "17",
+    "admission_no": "13",
     "admission_date": "2026-09-21",
     "full_name": "ASAHIZAT KHAN",
     "father_name": "VVVVV",
@@ -13380,7 +13386,7 @@
   "model": "students.student",
   "pk": 814,
   "fields": {
-    "admission_no": "18",
+    "admission_no": "14",
     "admission_date": "2026-09-21",
     "full_name": "ARMAN KHAN",
     "father_name": "SHAHID KHAN",
@@ -13408,7 +13414,7 @@
   "model": "students.student",
   "pk": 815,
   "fields": {
-    "admission_no": "19",
+    "admission_no": "15",
     "admission_date": "2026-09-21",
     "full_name": "AFSA BIBI",
     "father_name": "WALI KHAN",
@@ -13436,7 +13442,7 @@
   "model": "students.student",
   "pk": 816,
   "fields": {
-    "admission_no": "20",
+    "admission_no": "16",
     "admission_date": "2026-09-21",
     "full_name": "AFSA BIBI",
     "father_name": "KHISTA ZEB",
@@ -13464,7 +13470,7 @@
   "model": "students.student",
   "pk": 817,
   "fields": {
-    "admission_no": "21",
+    "admission_no": "17",
     "admission_date": "2026-09-21",
     "full_name": "AYSHA BIBI",
     "father_name": "BARKAT KHAN",
@@ -13492,7 +13498,7 @@
   "model": "students.student",
   "pk": 818,
   "fields": {
-    "admission_no": "22",
+    "admission_no": "18",
     "admission_date": "2026-09-21",
     "full_name": "ZOHA BIBI",
     "father_name": "NASIB RAWAN",
@@ -13520,7 +13526,7 @@
   "model": "students.student",
   "pk": 819,
   "fields": {
-    "admission_no": "23",
+    "admission_no": "19",
     "admission_date": "2026-09-21",
     "full_name": "MALIHA BIBI",
     "father_name": "BARAM JAN",
@@ -13548,7 +13554,7 @@
   "model": "students.student",
   "pk": 820,
   "fields": {
-    "admission_no": "24",
+    "admission_no": "20",
     "admission_date": "2026-09-21",
     "full_name": "HAJRA BIBI",
     "father_name": "BBBBB",
@@ -13576,7 +13582,7 @@
   "model": "students.student",
   "pk": 821,
   "fields": {
-    "admission_no": "25",
+    "admission_no": "21",
     "admission_date": "2026-09-21",
     "full_name": "HANSA BIBI",
     "father_name": "HHHHHH",
@@ -13604,7 +13610,7 @@
   "model": "students.student",
   "pk": 822,
   "fields": {
-    "admission_no": "26",
+    "admission_no": "22",
     "admission_date": "2026-09-21",
     "full_name": "WARISHA BIBI",
     "father_name": "YYYYYYY",
@@ -13632,7 +13638,7 @@
   "model": "students.student",
   "pk": 823,
   "fields": {
-    "admission_no": "27",
+    "admission_no": "23",
     "admission_date": "2026-09-21",
     "full_name": "AZAN KHAN",
     "father_name": "CCCCCC",
@@ -13660,7 +13666,7 @@
   "model": "students.student",
   "pk": 824,
   "fields": {
-    "admission_no": "28",
+    "admission_no": "24",
     "admission_date": "2026-09-21",
     "full_name": "SAIF ULLAH",
     "father_name": "MALAK AMAIN",
@@ -13688,7 +13694,7 @@
   "model": "students.student",
   "pk": 825,
   "fields": {
-    "admission_no": "29",
+    "admission_no": "25",
     "admission_date": "2026-09-21",
     "full_name": "YASEER KHAN",
     "father_name": "KKKKK",
@@ -13716,7 +13722,7 @@
   "model": "students.student",
   "pk": 826,
   "fields": {
-    "admission_no": "30",
+    "admission_no": "26",
     "admission_date": "2026-09-21",
     "full_name": "HASSAN KHAN",
     "father_name": "USMAN ALI",
@@ -13744,7 +13750,7 @@
   "model": "students.student",
   "pk": 827,
   "fields": {
-    "admission_no": "31",
+    "admission_no": "27",
     "admission_date": "2026-09-21",
     "full_name": "HAZRAT UMAR",
     "father_name": "NNNNN",
@@ -13772,7 +13778,7 @@
   "model": "students.student",
   "pk": 828,
   "fields": {
-    "admission_no": "32",
+    "admission_no": "28",
     "admission_date": "2026-09-21",
     "full_name": "HANZALA KHAN",
     "father_name": "MUHD HUSSAIN",
@@ -13800,7 +13806,7 @@
   "model": "students.student",
   "pk": 829,
   "fields": {
-    "admission_no": "33",
+    "admission_no": "29",
     "admission_date": "2026-09-21",
     "full_name": "ROHEEL KHAN",
     "father_name": "MMMMM",
@@ -13828,7 +13834,7 @@
   "model": "students.student",
   "pk": 830,
   "fields": {
-    "admission_no": "34",
+    "admission_no": "30",
     "admission_date": "2026-09-21",
     "full_name": "AYAN KHAN",
     "father_name": "ZZZZZ",
@@ -13856,7 +13862,7 @@
   "model": "students.student",
   "pk": 831,
   "fields": {
-    "admission_no": "35",
+    "admission_no": "31",
     "admission_date": "2026-09-21",
     "full_name": "AYAN KHAN",
     "father_name": "JJJJJJ",
@@ -13884,7 +13890,7 @@
   "model": "students.student",
   "pk": 832,
   "fields": {
-    "admission_no": "36",
+    "admission_no": "32",
     "admission_date": "2026-09-21",
     "full_name": "SHERAZ KHAN",
     "father_name": "SYED KHAN",
@@ -13912,7 +13918,7 @@
   "model": "students.student",
   "pk": 833,
   "fields": {
-    "admission_no": "37",
+    "admission_no": "33",
     "admission_date": "2026-09-21",
     "full_name": "HAJRA BIBI",
     "father_name": "WWWWW",
@@ -13940,7 +13946,7 @@
   "model": "students.student",
   "pk": 834,
   "fields": {
-    "admission_no": "38",
+    "admission_no": "34",
     "admission_date": "2026-09-21",
     "full_name": "ZOYA BIBI",
     "father_name": "UMAR SYED KHAN",
@@ -14737,51 +14743,6 @@
 },
 {
   "model": "students.studentattendance",
-  "pk": 2,
-  "fields": {
-    "student": 798,
-    "date": "2026-10-12",
-    "status": "Late",
-    "check_in": "09:57:08",
-    "check_out": null,
-    "attendance_method": "Manual",
-    "remarks": "",
-    "created_at": "2026-10-12T04:57:08.315Z",
-    "updated_at": "2026-10-12T04:57:08.315Z"
-  }
-},
-{
-  "model": "students.studentattendance",
-  "pk": 3,
-  "fields": {
-    "student": 799,
-    "date": "2026-10-12",
-    "status": "Present",
-    "check_in": "09:57:08",
-    "check_out": null,
-    "attendance_method": "Manual",
-    "remarks": "",
-    "created_at": "2026-10-12T04:57:08.323Z",
-    "updated_at": "2026-10-12T04:57:08.323Z"
-  }
-},
-{
-  "model": "students.studentattendance",
-  "pk": 4,
-  "fields": {
-    "student": 800,
-    "date": "2026-10-12",
-    "status": "Absent",
-    "check_in": null,
-    "check_out": null,
-    "attendance_method": "Manual",
-    "remarks": "",
-    "created_at": "2026-10-12T04:57:08.328Z",
-    "updated_at": "2026-10-12T04:57:08.328Z"
-  }
-},
-{
-  "model": "students.studentattendance",
   "pk": 5,
   "fields": {
     "student": 801,
@@ -14868,21 +14829,6 @@
     "remarks": "",
     "created_at": "2026-10-12T04:57:08.364Z",
     "updated_at": "2026-10-12T04:57:08.364Z"
-  }
-},
-{
-  "model": "students.studentattendance",
-  "pk": 11,
-  "fields": {
-    "student": 807,
-    "date": "2026-10-12",
-    "status": "Present",
-    "check_in": "09:57:08",
-    "check_out": null,
-    "attendance_method": "Manual",
-    "remarks": "",
-    "created_at": "2026-10-12T04:57:08.372Z",
-    "updated_at": "2026-10-12T04:57:08.372Z"
   }
 },
 {
@@ -15337,21 +15283,6 @@
 },
 {
   "model": "students.studentattendance",
-  "pk": 42,
-  "fields": {
-    "student": 798,
-    "date": "2026-10-17",
-    "status": "Late",
-    "check_in": "08:13:00",
-    "check_out": null,
-    "attendance_method": "Manual Override",
-    "remarks": "Modified by Principal/VP (admin)",
-    "created_at": "2026-10-17T03:13:28.006Z",
-    "updated_at": "2026-10-17T03:13:28.008Z"
-  }
-},
-{
-  "model": "students.studentattendance",
   "pk": 43,
   "fields": {
     "student": 797,
@@ -15363,36 +15294,6 @@
     "remarks": "Morning Check-In via QR Scan",
     "created_at": "2026-10-26T11:56:43.337Z",
     "updated_at": "2026-10-26T11:56:43.337Z"
-  }
-},
-{
-  "model": "students.studentattendance",
-  "pk": 44,
-  "fields": {
-    "student": 798,
-    "date": "2026-10-26",
-    "status": "Present",
-    "check_in": "16:56:45",
-    "check_out": null,
-    "attendance_method": "QR Code",
-    "remarks": "Morning Check-In via QR Scan",
-    "created_at": "2026-10-26T11:56:45.110Z",
-    "updated_at": "2026-10-26T11:56:45.110Z"
-  }
-},
-{
-  "model": "students.studentattendance",
-  "pk": 45,
-  "fields": {
-    "student": 799,
-    "date": "2026-10-26",
-    "status": "Present",
-    "check_in": "16:56:46",
-    "check_out": null,
-    "attendance_method": "QR Code",
-    "remarks": "Morning Check-In via QR Scan",
-    "created_at": "2026-10-26T11:56:46.550Z",
-    "updated_at": "2026-10-26T11:56:46.550Z"
   }
 },
 {
@@ -19274,33 +19175,6 @@
 },
 {
   "model": "finance.studentfeeledger",
-  "pk": 594,
-  "fields": {
-    "student": 798,
-    "academic_session": 2,
-    "created_at": "2026-09-21T06:31:24.884Z"
-  }
-},
-{
-  "model": "finance.studentfeeledger",
-  "pk": 595,
-  "fields": {
-    "student": 799,
-    "academic_session": 2,
-    "created_at": "2026-09-21T06:31:24.920Z"
-  }
-},
-{
-  "model": "finance.studentfeeledger",
-  "pk": 596,
-  "fields": {
-    "student": 800,
-    "academic_session": 2,
-    "created_at": "2026-09-21T06:31:24.965Z"
-  }
-},
-{
-  "model": "finance.studentfeeledger",
   "pk": 597,
   "fields": {
     "student": 801,
@@ -19351,15 +19225,6 @@
     "student": 806,
     "academic_session": 2,
     "created_at": "2026-09-21T06:31:25.223Z"
-  }
-},
-{
-  "model": "finance.studentfeeledger",
-  "pk": 603,
-  "fields": {
-    "student": 807,
-    "academic_session": 2,
-    "created_at": "2026-09-21T06:31:25.256Z"
   }
 },
 {
@@ -100010,726 +99875,6 @@
 },
 {
   "model": "finance.studentfeemonthentry",
-  "pk": 7117,
-  "fields": {
-    "ledger": 594,
-    "month": 1,
-    "arrears": "0.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7118,
-  "fields": {
-    "ledger": 594,
-    "month": 2,
-    "arrears": "2500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7119,
-  "fields": {
-    "ledger": 594,
-    "month": 3,
-    "arrears": "5000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7120,
-  "fields": {
-    "ledger": 594,
-    "month": 4,
-    "arrears": "7500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7121,
-  "fields": {
-    "ledger": 594,
-    "month": 5,
-    "arrears": "10000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7122,
-  "fields": {
-    "ledger": 594,
-    "month": 6,
-    "arrears": "12500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7123,
-  "fields": {
-    "ledger": 594,
-    "month": 7,
-    "arrears": "15000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7124,
-  "fields": {
-    "ledger": 594,
-    "month": 8,
-    "arrears": "17500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7125,
-  "fields": {
-    "ledger": 594,
-    "month": 9,
-    "arrears": "20000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7126,
-  "fields": {
-    "ledger": 594,
-    "month": 10,
-    "arrears": "22500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7127,
-  "fields": {
-    "ledger": 594,
-    "month": 11,
-    "arrears": "25000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7128,
-  "fields": {
-    "ledger": 594,
-    "month": 12,
-    "arrears": "27500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7129,
-  "fields": {
-    "ledger": 595,
-    "month": 1,
-    "arrears": "0.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7130,
-  "fields": {
-    "ledger": 595,
-    "month": 2,
-    "arrears": "2500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7131,
-  "fields": {
-    "ledger": 595,
-    "month": 3,
-    "arrears": "5000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7132,
-  "fields": {
-    "ledger": 595,
-    "month": 4,
-    "arrears": "7500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7133,
-  "fields": {
-    "ledger": 595,
-    "month": 5,
-    "arrears": "10000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7134,
-  "fields": {
-    "ledger": 595,
-    "month": 6,
-    "arrears": "12500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7135,
-  "fields": {
-    "ledger": 595,
-    "month": 7,
-    "arrears": "15000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7136,
-  "fields": {
-    "ledger": 595,
-    "month": 8,
-    "arrears": "17500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7137,
-  "fields": {
-    "ledger": 595,
-    "month": 9,
-    "arrears": "20000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7138,
-  "fields": {
-    "ledger": 595,
-    "month": 10,
-    "arrears": "22500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7139,
-  "fields": {
-    "ledger": 595,
-    "month": 11,
-    "arrears": "25000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7140,
-  "fields": {
-    "ledger": 595,
-    "month": 12,
-    "arrears": "27500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7141,
-  "fields": {
-    "ledger": 596,
-    "month": 1,
-    "arrears": "0.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7142,
-  "fields": {
-    "ledger": 596,
-    "month": 2,
-    "arrears": "2500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7143,
-  "fields": {
-    "ledger": 596,
-    "month": 3,
-    "arrears": "5000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7144,
-  "fields": {
-    "ledger": 596,
-    "month": 4,
-    "arrears": "7500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7145,
-  "fields": {
-    "ledger": 596,
-    "month": 5,
-    "arrears": "10000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7146,
-  "fields": {
-    "ledger": 596,
-    "month": 6,
-    "arrears": "12500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7147,
-  "fields": {
-    "ledger": 596,
-    "month": 7,
-    "arrears": "15000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7148,
-  "fields": {
-    "ledger": 596,
-    "month": 8,
-    "arrears": "17500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7149,
-  "fields": {
-    "ledger": 596,
-    "month": 9,
-    "arrears": "20000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7150,
-  "fields": {
-    "ledger": 596,
-    "month": 10,
-    "arrears": "22500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7151,
-  "fields": {
-    "ledger": 596,
-    "month": 11,
-    "arrears": "25000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7152,
-  "fields": {
-    "ledger": 596,
-    "month": 12,
-    "arrears": "27500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
   "pk": 7153,
   "fields": {
     "ledger": 597,
@@ -102153,246 +101298,6 @@
   "pk": 7224,
   "fields": {
     "ledger": 602,
-    "month": 12,
-    "arrears": "27500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7225,
-  "fields": {
-    "ledger": 603,
-    "month": 1,
-    "arrears": "0.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7226,
-  "fields": {
-    "ledger": 603,
-    "month": 2,
-    "arrears": "2500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7227,
-  "fields": {
-    "ledger": 603,
-    "month": 3,
-    "arrears": "5000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7228,
-  "fields": {
-    "ledger": 603,
-    "month": 4,
-    "arrears": "7500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7229,
-  "fields": {
-    "ledger": 603,
-    "month": 5,
-    "arrears": "10000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7230,
-  "fields": {
-    "ledger": 603,
-    "month": 6,
-    "arrears": "12500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7231,
-  "fields": {
-    "ledger": 603,
-    "month": 7,
-    "arrears": "15000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7232,
-  "fields": {
-    "ledger": 603,
-    "month": 8,
-    "arrears": "17500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7233,
-  "fields": {
-    "ledger": 603,
-    "month": 9,
-    "arrears": "20000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7234,
-  "fields": {
-    "ledger": 603,
-    "month": 10,
-    "arrears": "22500.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7235,
-  "fields": {
-    "ledger": 603,
-    "month": 11,
-    "arrears": "25000.00",
-    "monthly_fee": "2500.00",
-    "exam_fee": "0.00",
-    "fine_punishment": "0.00",
-    "fine_reason": "",
-    "other_charges": "0.00",
-    "other_charges_label": "Other Charges",
-    "discount_concession": "0.00",
-    "paid_amount": "0.00",
-    "is_paid": false,
-    "last_payment_date": null,
-    "last_receipt_no": ""
-  }
-},
-{
-  "model": "finance.studentfeemonthentry",
-  "pk": 7236,
-  "fields": {
-    "ledger": 603,
     "month": 12,
     "arrears": "27500.00",
     "monthly_fee": "2500.00",
@@ -133549,10 +132454,10 @@
     "class_level": 1,
     "subject": 3,
     "total_marks": "100.0",
-    "obtained_marks": "55.0",
+    "obtained_marks": "90.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.160Z"
+    "updated_at": "2026-12-06T03:44:59.215Z"
   }
 },
 {
@@ -133567,97 +132472,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.170Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 1259,
-  "fields": {
-    "exam": 3,
-    "student": 798,
-    "class_level": 1,
-    "subject": 3,
-    "total_marks": "100.0",
-    "obtained_marks": "44.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.187Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 1260,
-  "fields": {
-    "exam": 3,
-    "student": 798,
-    "class_level": 1,
-    "subject": 15,
-    "total_marks": "50.0",
-    "obtained_marks": "45.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.191Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 1261,
-  "fields": {
-    "exam": 3,
-    "student": 799,
-    "class_level": 1,
-    "subject": 3,
-    "total_marks": "100.0",
-    "obtained_marks": "70.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.204Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 1262,
-  "fields": {
-    "exam": 3,
-    "student": 799,
-    "class_level": 1,
-    "subject": 15,
-    "total_marks": "50.0",
-    "obtained_marks": "45.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.208Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 1263,
-  "fields": {
-    "exam": 3,
-    "student": 800,
-    "class_level": 1,
-    "subject": 3,
-    "total_marks": "100.0",
-    "obtained_marks": "88.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.225Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 1264,
-  "fields": {
-    "exam": 3,
-    "student": 800,
-    "class_level": 1,
-    "subject": 15,
-    "total_marks": "50.0",
-    "obtained_marks": "45.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.229Z"
+    "updated_at": "2026-12-04T10:47:04.503Z"
   }
 },
 {
@@ -133672,7 +132487,7 @@
     "obtained_marks": "35.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.241Z"
+    "updated_at": "2026-12-06T03:44:59.239Z"
   }
 },
 {
@@ -133687,7 +132502,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.244Z"
+    "updated_at": "2026-12-04T10:47:04.642Z"
   }
 },
 {
@@ -133702,7 +132517,7 @@
     "obtained_marks": "38.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.259Z"
+    "updated_at": "2026-12-06T03:44:59.247Z"
   }
 },
 {
@@ -133717,7 +132532,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.265Z"
+    "updated_at": "2026-12-04T10:47:04.676Z"
   }
 },
 {
@@ -133732,7 +132547,7 @@
     "obtained_marks": "4.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.273Z"
+    "updated_at": "2026-12-06T03:44:59.250Z"
   }
 },
 {
@@ -133747,7 +132562,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.277Z"
+    "updated_at": "2026-12-04T10:47:04.700Z"
   }
 },
 {
@@ -133762,7 +132577,7 @@
     "obtained_marks": "20.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.291Z"
+    "updated_at": "2026-12-06T03:44:59.254Z"
   }
 },
 {
@@ -133777,7 +132592,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.295Z"
+    "updated_at": "2026-12-04T10:47:04.734Z"
   }
 },
 {
@@ -133792,7 +132607,7 @@
     "obtained_marks": "99.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.309Z"
+    "updated_at": "2026-12-06T03:44:59.261Z"
   }
 },
 {
@@ -133807,7 +132622,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.314Z"
+    "updated_at": "2026-12-04T10:47:04.756Z"
   }
 },
 {
@@ -133822,7 +132637,7 @@
     "obtained_marks": "95.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.326Z"
+    "updated_at": "2026-12-06T03:44:59.266Z"
   }
 },
 {
@@ -133837,37 +132652,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.332Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 1277,
-  "fields": {
-    "exam": 3,
-    "student": 807,
-    "class_level": 1,
-    "subject": 3,
-    "total_marks": "100.0",
-    "obtained_marks": "53.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.344Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 1278,
-  "fields": {
-    "exam": 3,
-    "student": 807,
-    "class_level": 1,
-    "subject": 15,
-    "total_marks": "50.0",
-    "obtained_marks": "0.0",
-    "is_absent": true,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.350Z"
+    "updated_at": "2026-12-04T10:47:04.771Z"
   }
 },
 {
@@ -133882,7 +132667,7 @@
     "obtained_marks": "70.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.361Z"
+    "updated_at": "2026-12-06T03:44:59.277Z"
   }
 },
 {
@@ -133897,7 +132682,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.369Z"
+    "updated_at": "2026-12-04T10:47:04.809Z"
   }
 },
 {
@@ -133912,7 +132697,7 @@
     "obtained_marks": "55.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.381Z"
+    "updated_at": "2026-12-06T03:44:59.282Z"
   }
 },
 {
@@ -133927,7 +132712,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.386Z"
+    "updated_at": "2026-12-04T10:47:04.821Z"
   }
 },
 {
@@ -133942,7 +132727,7 @@
     "obtained_marks": "98.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.399Z"
+    "updated_at": "2026-12-06T03:44:59.286Z"
   }
 },
 {
@@ -133957,7 +132742,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.403Z"
+    "updated_at": "2026-12-04T10:47:04.840Z"
   }
 },
 {
@@ -133972,7 +132757,7 @@
     "obtained_marks": "95.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.417Z"
+    "updated_at": "2026-12-06T03:44:59.293Z"
   }
 },
 {
@@ -133987,7 +132772,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.420Z"
+    "updated_at": "2026-12-04T10:47:04.863Z"
   }
 },
 {
@@ -134002,7 +132787,7 @@
     "obtained_marks": "2.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.434Z"
+    "updated_at": "2026-12-06T03:44:59.299Z"
   }
 },
 {
@@ -134017,7 +132802,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.438Z"
+    "updated_at": "2026-12-04T10:47:04.888Z"
   }
 },
 {
@@ -134032,7 +132817,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.446Z"
+    "updated_at": "2026-12-06T03:44:59.303Z"
   }
 },
 {
@@ -134047,7 +132832,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.452Z"
+    "updated_at": "2026-12-04T10:47:04.911Z"
   }
 },
 {
@@ -134062,7 +132847,7 @@
     "obtained_marks": "55.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.460Z"
+    "updated_at": "2026-12-06T03:44:59.307Z"
   }
 },
 {
@@ -134077,7 +132862,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.466Z"
+    "updated_at": "2026-12-04T10:47:04.933Z"
   }
 },
 {
@@ -134092,7 +132877,7 @@
     "obtained_marks": "99.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.477Z"
+    "updated_at": "2026-12-06T03:44:59.314Z"
   }
 },
 {
@@ -134107,7 +132892,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.483Z"
+    "updated_at": "2026-12-04T10:47:04.962Z"
   }
 },
 {
@@ -134122,7 +132907,7 @@
     "obtained_marks": "75.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.495Z"
+    "updated_at": "2026-12-06T03:44:59.318Z"
   }
 },
 {
@@ -134137,7 +132922,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.501Z"
+    "updated_at": "2026-12-04T10:47:04.989Z"
   }
 },
 {
@@ -134152,7 +132937,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.515Z"
+    "updated_at": "2026-12-06T03:44:59.321Z"
   }
 },
 {
@@ -134167,7 +132952,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.519Z"
+    "updated_at": "2026-12-04T10:47:05.017Z"
   }
 },
 {
@@ -134182,7 +132967,7 @@
     "obtained_marks": "80.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.533Z"
+    "updated_at": "2026-12-06T03:44:59.325Z"
   }
 },
 {
@@ -134197,7 +132982,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.537Z"
+    "updated_at": "2026-12-04T10:47:05.045Z"
   }
 },
 {
@@ -134212,7 +132997,7 @@
     "obtained_marks": "40.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.550Z"
+    "updated_at": "2026-12-06T03:44:59.331Z"
   }
 },
 {
@@ -134227,7 +133012,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.554Z"
+    "updated_at": "2026-12-04T10:47:05.079Z"
   }
 },
 {
@@ -134242,7 +133027,7 @@
     "obtained_marks": "80.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.568Z"
+    "updated_at": "2026-12-06T03:44:59.338Z"
   }
 },
 {
@@ -134257,7 +133042,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.572Z"
+    "updated_at": "2026-12-04T10:47:05.104Z"
   }
 },
 {
@@ -134272,7 +133057,7 @@
     "obtained_marks": "55.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.587Z"
+    "updated_at": "2026-12-06T03:44:59.345Z"
   }
 },
 {
@@ -134287,7 +133072,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.591Z"
+    "updated_at": "2026-12-04T10:47:05.130Z"
   }
 },
 {
@@ -134302,7 +133087,7 @@
     "obtained_marks": "99.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.605Z"
+    "updated_at": "2026-12-06T03:44:59.349Z"
   }
 },
 {
@@ -134317,7 +133102,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.609Z"
+    "updated_at": "2026-12-04T10:47:05.149Z"
   }
 },
 {
@@ -134332,7 +133117,7 @@
     "obtained_marks": "46.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.619Z"
+    "updated_at": "2026-12-06T03:44:59.352Z"
   }
 },
 {
@@ -134347,7 +133132,7 @@
     "obtained_marks": "45.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.623Z"
+    "updated_at": "2026-12-04T10:47:05.166Z"
   }
 },
 {
@@ -134362,7 +133147,7 @@
     "obtained_marks": "39.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.638Z"
+    "updated_at": "2026-12-06T03:44:59.355Z"
   }
 },
 {
@@ -134377,7 +133162,7 @@
     "obtained_marks": "20.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.642Z"
+    "updated_at": "2026-12-04T10:47:05.189Z"
   }
 },
 {
@@ -134392,7 +133177,7 @@
     "obtained_marks": "85.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.656Z"
+    "updated_at": "2026-12-06T03:44:59.362Z"
   }
 },
 {
@@ -134407,7 +133192,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.660Z"
+    "updated_at": "2026-12-04T10:47:05.215Z"
   }
 },
 {
@@ -134422,7 +133207,7 @@
     "obtained_marks": "99.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.674Z"
+    "updated_at": "2026-12-06T03:44:59.365Z"
   }
 },
 {
@@ -134437,7 +133222,7 @@
     "obtained_marks": "35.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.678Z"
+    "updated_at": "2026-12-04T10:47:05.243Z"
   }
 },
 {
@@ -134452,7 +133237,7 @@
     "obtained_marks": "55.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.692Z"
+    "updated_at": "2026-12-06T03:44:59.367Z"
   }
 },
 {
@@ -134467,7 +133252,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.698Z"
+    "updated_at": "2026-12-04T10:47:05.275Z"
   }
 },
 {
@@ -134482,7 +133267,7 @@
     "obtained_marks": "63.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.710Z"
+    "updated_at": "2026-12-06T03:44:59.370Z"
   }
 },
 {
@@ -134497,7 +133282,7 @@
     "obtained_marks": "30.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.717Z"
+    "updated_at": "2026-12-04T10:47:05.314Z"
   }
 },
 {
@@ -134512,7 +133297,7 @@
     "obtained_marks": "44.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.725Z"
+    "updated_at": "2026-12-06T03:44:59.374Z"
   }
 },
 {
@@ -134527,7 +133312,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.730Z"
+    "updated_at": "2026-12-04T10:47:05.339Z"
   }
 },
 {
@@ -134542,7 +133327,7 @@
     "obtained_marks": "55.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.743Z"
+    "updated_at": "2026-12-06T03:44:59.379Z"
   }
 },
 {
@@ -134557,7 +133342,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.749Z"
+    "updated_at": "2026-12-04T10:47:05.369Z"
   }
 },
 {
@@ -134572,7 +133357,7 @@
     "obtained_marks": "90.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.761Z"
+    "updated_at": "2026-12-06T03:44:59.382Z"
   }
 },
 {
@@ -134587,7 +133372,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.768Z"
+    "updated_at": "2026-12-04T10:47:05.403Z"
   }
 },
 {
@@ -134602,7 +133387,7 @@
     "obtained_marks": "46.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.776Z"
+    "updated_at": "2026-12-06T03:44:59.385Z"
   }
 },
 {
@@ -134617,7 +133402,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.782Z"
+    "updated_at": "2026-12-04T10:47:05.432Z"
   }
 },
 {
@@ -134632,7 +133417,7 @@
     "obtained_marks": "75.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.794Z"
+    "updated_at": "2026-12-06T03:44:59.388Z"
   }
 },
 {
@@ -134647,7 +133432,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.800Z"
+    "updated_at": "2026-12-04T10:47:05.464Z"
   }
 },
 {
@@ -134662,7 +133447,7 @@
     "obtained_marks": "33.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.814Z"
+    "updated_at": "2026-12-06T03:44:59.394Z"
   }
 },
 {
@@ -134677,7 +133462,7 @@
     "obtained_marks": "20.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.819Z"
+    "updated_at": "2026-12-04T10:47:05.495Z"
   }
 },
 {
@@ -141667,37 +140452,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.156Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 1799,
-  "fields": {
-    "exam": 3,
-    "student": 798,
-    "class_level": 1,
-    "subject": 2,
-    "total_marks": "100.0",
-    "obtained_marks": "74.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.178Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 1800,
-  "fields": {
-    "exam": 3,
-    "student": 800,
-    "class_level": 1,
-    "subject": 2,
-    "total_marks": "100.0",
-    "obtained_marks": "95.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.221Z"
+    "updated_at": "2026-12-04T10:47:04.485Z"
   }
 },
 {
@@ -141712,7 +140467,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.255Z"
+    "updated_at": "2026-12-04T10:47:04.658Z"
   }
 },
 {
@@ -141727,7 +140482,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.287Z"
+    "updated_at": "2026-12-04T10:47:04.719Z"
   }
 },
 {
@@ -141742,7 +140497,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.305Z"
+    "updated_at": "2026-12-04T10:47:04.747Z"
   }
 },
 {
@@ -141757,22 +140512,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.323Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 1805,
-  "fields": {
-    "exam": 3,
-    "student": 807,
-    "class_level": 1,
-    "subject": 2,
-    "total_marks": "100.0",
-    "obtained_marks": "50.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.340Z"
+    "updated_at": "2026-12-04T10:47:04.764Z"
   }
 },
 {
@@ -141787,7 +140527,7 @@
     "obtained_marks": "65.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.358Z"
+    "updated_at": "2026-12-04T10:47:04.799Z"
   }
 },
 {
@@ -141802,7 +140542,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.393Z"
+    "updated_at": "2026-12-04T10:47:04.831Z"
   }
 },
 {
@@ -141817,7 +140557,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.411Z"
+    "updated_at": "2026-12-04T10:47:04.849Z"
   }
 },
 {
@@ -141832,7 +140572,7 @@
     "obtained_marks": "70.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.428Z"
+    "updated_at": "2026-12-04T10:47:04.876Z"
   }
 },
 {
@@ -141847,7 +140587,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.473Z"
+    "updated_at": "2026-12-04T10:47:04.948Z"
   }
 },
 {
@@ -141862,7 +140602,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.491Z"
+    "updated_at": "2026-12-04T10:47:04.974Z"
   }
 },
 {
@@ -141877,7 +140617,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.509Z"
+    "updated_at": "2026-12-04T10:47:05.005Z"
   }
 },
 {
@@ -141892,7 +140632,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.527Z"
+    "updated_at": "2026-12-04T10:47:05.029Z"
   }
 },
 {
@@ -141907,7 +140647,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.544Z"
+    "updated_at": "2026-12-04T10:47:05.064Z"
   }
 },
 {
@@ -141922,7 +140662,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.563Z"
+    "updated_at": "2026-12-04T10:47:05.093Z"
   }
 },
 {
@@ -141937,7 +140677,7 @@
     "obtained_marks": "80.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.583Z"
+    "updated_at": "2026-12-04T10:47:05.117Z"
   }
 },
 {
@@ -141952,7 +140692,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.601Z"
+    "updated_at": "2026-12-04T10:47:05.139Z"
   }
 },
 {
@@ -141967,7 +140707,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.633Z"
+    "updated_at": "2026-12-04T10:47:05.179Z"
   }
 },
 {
@@ -141982,7 +140722,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.652Z"
+    "updated_at": "2026-12-04T10:47:05.203Z"
   }
 },
 {
@@ -141997,7 +140737,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.670Z"
+    "updated_at": "2026-12-04T10:47:05.228Z"
   }
 },
 {
@@ -142012,7 +140752,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.688Z"
+    "updated_at": "2026-12-04T10:47:05.261Z"
   }
 },
 {
@@ -142027,7 +140767,7 @@
     "obtained_marks": "33.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.706Z"
+    "updated_at": "2026-12-04T10:47:05.297Z"
   }
 },
 {
@@ -142042,7 +140782,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.739Z"
+    "updated_at": "2026-12-04T10:47:05.354Z"
   }
 },
 {
@@ -142057,7 +140797,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.757Z"
+    "updated_at": "2026-12-04T10:47:05.385Z"
   }
 },
 {
@@ -142072,7 +140812,7 @@
     "obtained_marks": "80.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.790Z"
+    "updated_at": "2026-12-04T10:47:05.448Z"
   }
 },
 {
@@ -142087,7 +140827,7 @@
     "obtained_marks": "80.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.809Z"
+    "updated_at": "2026-12-04T10:47:05.480Z"
   }
 },
 {
@@ -154057,52 +152797,7 @@
     "obtained_marks": "87.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.148Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 2625,
-  "fields": {
-    "exam": 3,
-    "student": 798,
-    "class_level": 1,
-    "subject": 1,
-    "total_marks": "100.0",
-    "obtained_marks": "94.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.174Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 2626,
-  "fields": {
-    "exam": 3,
-    "student": 799,
-    "class_level": 1,
-    "subject": 1,
-    "total_marks": "100.0",
-    "obtained_marks": "88.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.195Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 2627,
-  "fields": {
-    "exam": 3,
-    "student": 800,
-    "class_level": 1,
-    "subject": 1,
-    "total_marks": "100.0",
-    "obtained_marks": "90.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.212Z"
+    "updated_at": "2026-12-04T10:47:04.497Z"
   }
 },
 {
@@ -154117,7 +152812,7 @@
     "obtained_marks": "78.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.237Z"
+    "updated_at": "2026-12-04T10:47:04.633Z"
   }
 },
 {
@@ -154132,7 +152827,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.251Z"
+    "updated_at": "2026-12-04T10:47:04.667Z"
   }
 },
 {
@@ -154147,7 +152842,7 @@
     "obtained_marks": "98.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.269Z"
+    "updated_at": "2026-12-04T10:47:04.693Z"
   }
 },
 {
@@ -154162,7 +152857,7 @@
     "obtained_marks": "99.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.283Z"
+    "updated_at": "2026-12-04T10:47:04.728Z"
   }
 },
 {
@@ -154177,7 +152872,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.301Z"
+    "updated_at": "2026-12-04T10:47:04.752Z"
   }
 },
 {
@@ -154192,22 +152887,7 @@
     "obtained_marks": "90.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.319Z"
-  }
-},
-{
-  "model": "exams.exammark",
-  "pk": 2634,
-  "fields": {
-    "exam": 3,
-    "student": 807,
-    "class_level": 1,
-    "subject": 1,
-    "total_marks": "100.0",
-    "obtained_marks": "85.0",
-    "is_absent": false,
-    "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.336Z"
+    "updated_at": "2026-12-04T10:47:04.767Z"
   }
 },
 {
@@ -154222,7 +152902,7 @@
     "obtained_marks": "88.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.354Z"
+    "updated_at": "2026-12-04T10:47:04.804Z"
   }
 },
 {
@@ -154237,7 +152917,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.375Z"
+    "updated_at": "2026-12-04T10:47:04.817Z"
   }
 },
 {
@@ -154252,7 +152932,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.389Z"
+    "updated_at": "2026-12-04T10:47:04.835Z"
   }
 },
 {
@@ -154267,7 +152947,7 @@
     "obtained_marks": "99.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.407Z"
+    "updated_at": "2026-12-04T10:47:04.854Z"
   }
 },
 {
@@ -154282,7 +152962,7 @@
     "obtained_marks": "94.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.424Z"
+    "updated_at": "2026-12-04T10:47:04.882Z"
   }
 },
 {
@@ -154297,7 +152977,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.441Z"
+    "updated_at": "2026-12-04T10:47:04.903Z"
   }
 },
 {
@@ -154312,7 +152992,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.456Z"
+    "updated_at": "2026-12-04T10:47:04.925Z"
   }
 },
 {
@@ -154327,7 +153007,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.470Z"
+    "updated_at": "2026-12-04T10:47:04.954Z"
   }
 },
 {
@@ -154342,7 +153022,7 @@
     "obtained_marks": "40.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.487Z"
+    "updated_at": "2026-12-04T10:47:04.982Z"
   }
 },
 {
@@ -154357,7 +153037,7 @@
     "obtained_marks": "58.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.505Z"
+    "updated_at": "2026-12-04T10:47:05.012Z"
   }
 },
 {
@@ -154372,7 +153052,7 @@
     "obtained_marks": "95.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.523Z"
+    "updated_at": "2026-12-04T10:47:05.035Z"
   }
 },
 {
@@ -154387,7 +153067,7 @@
     "obtained_marks": "99.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.540Z"
+    "updated_at": "2026-12-04T10:47:05.071Z"
   }
 },
 {
@@ -154402,7 +153082,7 @@
     "obtained_marks": "83.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.558Z"
+    "updated_at": "2026-12-04T10:47:05.099Z"
   }
 },
 {
@@ -154417,7 +153097,7 @@
     "obtained_marks": "94.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.577Z"
+    "updated_at": "2026-12-04T10:47:05.122Z"
   }
 },
 {
@@ -154432,7 +153112,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.595Z"
+    "updated_at": "2026-12-04T10:47:05.145Z"
   }
 },
 {
@@ -154447,7 +153127,7 @@
     "obtained_marks": "78.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.615Z"
+    "updated_at": "2026-12-04T10:47:05.161Z"
   }
 },
 {
@@ -154462,7 +153142,7 @@
     "obtained_marks": "98.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.627Z"
+    "updated_at": "2026-12-04T10:47:05.184Z"
   }
 },
 {
@@ -154477,7 +153157,7 @@
     "obtained_marks": "100.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.647Z"
+    "updated_at": "2026-12-04T10:47:05.211Z"
   }
 },
 {
@@ -154492,7 +153172,7 @@
     "obtained_marks": "99.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.666Z"
+    "updated_at": "2026-12-04T10:47:05.235Z"
   }
 },
 {
@@ -154507,7 +153187,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.684Z"
+    "updated_at": "2026-12-04T10:47:05.267Z"
   }
 },
 {
@@ -154522,7 +153202,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.702Z"
+    "updated_at": "2026-12-04T10:47:05.303Z"
   }
 },
 {
@@ -154537,7 +153217,7 @@
     "obtained_marks": "88.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.721Z"
+    "updated_at": "2026-12-04T10:47:05.333Z"
   }
 },
 {
@@ -154552,7 +153232,7 @@
     "obtained_marks": "84.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.735Z"
+    "updated_at": "2026-12-04T10:47:05.364Z"
   }
 },
 {
@@ -154567,7 +153247,7 @@
     "obtained_marks": "60.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.753Z"
+    "updated_at": "2026-12-04T10:47:05.397Z"
   }
 },
 {
@@ -154582,7 +153262,7 @@
     "obtained_marks": "0.0",
     "is_absent": true,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.772Z"
+    "updated_at": "2026-12-04T10:47:05.422Z"
   }
 },
 {
@@ -154597,7 +153277,7 @@
     "obtained_marks": "99.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.786Z"
+    "updated_at": "2026-12-04T10:47:05.454Z"
   }
 },
 {
@@ -154612,7 +153292,7 @@
     "obtained_marks": "98.0",
     "is_absent": false,
     "remarks": "",
-    "updated_at": "2026-09-29T09:57:33.804Z"
+    "updated_at": "2026-12-04T10:47:05.486Z"
   }
 },
 {
@@ -156610,7 +155290,7 @@
     "subject": 1,
     "exam_date": "2026-12-04",
     "exam_time": "09:00AM - 12PM",
-    "updated_at": "2026-12-02T10:10:43.503Z"
+    "updated_at": "2026-12-06T03:40:14.144Z"
   }
 },
 {
@@ -156622,7 +155302,7 @@
     "subject": 2,
     "exam_date": "2026-12-07",
     "exam_time": "09:00AM - 12PM",
-    "updated_at": "2026-12-02T10:10:43.498Z"
+    "updated_at": "2026-12-06T03:40:14.131Z"
   }
 },
 {
@@ -156634,7 +155314,7 @@
     "subject": 3,
     "exam_date": "2026-12-02",
     "exam_time": "09:00AM - 12PM",
-    "updated_at": "2026-12-02T10:10:43.486Z"
+    "updated_at": "2026-12-06T03:40:14.125Z"
   }
 },
 {
@@ -156646,7 +155326,7 @@
     "subject": 15,
     "exam_date": "2026-12-03",
     "exam_time": "09:00AM - 12PM",
-    "updated_at": "2026-12-02T10:10:43.513Z"
+    "updated_at": "2026-12-06T03:40:14.154Z"
   }
 },
 {
@@ -156743,6 +155423,114 @@
     "exam_date": "2026-12-02",
     "exam_time": "",
     "updated_at": "2026-12-02T10:07:12.808Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 21,
+  "fields": {
+    "exam": 3,
+    "class_level": 10,
+    "subject": 1,
+    "exam_date": "2026-12-07",
+    "exam_time": "",
+    "updated_at": "2026-12-06T03:41:15.290Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 22,
+  "fields": {
+    "exam": 3,
+    "class_level": 10,
+    "subject": 2,
+    "exam_date": "2026-12-07",
+    "exam_time": "",
+    "updated_at": "2026-12-06T03:41:15.309Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 23,
+  "fields": {
+    "exam": 3,
+    "class_level": 10,
+    "subject": 3,
+    "exam_date": "2026-12-31",
+    "exam_time": "",
+    "updated_at": "2026-12-06T03:41:15.317Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 24,
+  "fields": {
+    "exam": 3,
+    "class_level": 10,
+    "subject": 8,
+    "exam_date": "2026-12-16",
+    "exam_time": "",
+    "updated_at": "2026-12-06T03:41:15.326Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 25,
+  "fields": {
+    "exam": 3,
+    "class_level": 10,
+    "subject": 7,
+    "exam_date": "2026-12-04",
+    "exam_time": "",
+    "updated_at": "2026-12-06T03:41:15.337Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 26,
+  "fields": {
+    "exam": 3,
+    "class_level": 10,
+    "subject": 6,
+    "exam_date": "2026-12-16",
+    "exam_time": "",
+    "updated_at": "2026-12-06T03:41:15.343Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 27,
+  "fields": {
+    "exam": 3,
+    "class_level": 10,
+    "subject": 4,
+    "exam_date": "2026-12-11",
+    "exam_time": "",
+    "updated_at": "2026-12-06T03:41:15.353Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 28,
+  "fields": {
+    "exam": 3,
+    "class_level": 10,
+    "subject": 5,
+    "exam_date": "2026-12-12",
+    "exam_time": "",
+    "updated_at": "2026-12-06T03:41:15.360Z"
+  }
+},
+{
+  "model": "exams.examdatesheet",
+  "pk": 29,
+  "fields": {
+    "exam": 3,
+    "class_level": 10,
+    "subject": 18,
+    "exam_date": "2026-12-17",
+    "exam_time": "",
+    "updated_at": "2026-12-06T03:41:15.365Z"
   }
 }
 ]

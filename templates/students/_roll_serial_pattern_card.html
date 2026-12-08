@@ -1,0 +1,206 @@
+{% comment %}
+  Inline Class Roll Number Serial & Custom Pattern Manager Card (.no-print).
+  Lets admins customize any class's serial pattern (prefix, start number, zero-padding,
+  suffix, sort order, and auto-reserialize on delete) with live preview and instant re-numbering.
+{% endcomment %}
+{% if classes %}
+<div class="card shadow-sm border-dark border-opacity-25 mb-4 no-print" id="rollSerialPatternCard">
+  <div class="card-header bg-dark bg-gradient text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <i class="fas fa-sort-numeric-down text-warning"></i>
+      <span class="fw-bold">Roll Number Serial &amp; Custom Pattern Manager</span>
+      {% if roll_pattern_class %}
+      <span class="badge bg-warning text-dark fw-bold" id="rspHeaderClassBadge">{{ roll_pattern_class.name }}</span>
+      <span class="badge bg-light text-dark font-monospace" id="rspHeaderPreviewBadge">{{ roll_pattern_class.roll_pattern_preview }}</span>
+      <span class="badge {% if roll_pattern_class.auto_reserial_on_delete %}bg-success{% else %}bg-secondary{% endif %}" id="rspHeaderAutoBadge">
+        {% if roll_pattern_class.auto_reserial_on_delete %}
+          <i class="fas fa-sync-alt me-1"></i>Auto-Serial on Delete: ON
+        {% else %}
+          Auto-Serial on Delete: OFF
+        {% endif %}
+      </span>
+      {% endif %}
+    </div>
+    <button class="btn btn-sm btn-outline-light fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#rollSerialPatternCollapse" aria-expanded="false">
+      <i class="fas fa-sliders-h me-1"></i> Customize Serial Pattern
+    </button>
+  </div>
+
+  <div id="rollSerialPatternCollapse" class="collapse">
+    <div class="card-body p-3 bg-white">
+      <form method="post" action="{% url 'update_class_roll_serial' %}" id="rollSerialCardForm">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="hidden" name="apply_scope" id="rspCardApplyScope" value="single">
+
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3 col-sm-6">
+            <label class="form-label small fw-bold mb-1">Target Class</label>
+            <select name="class_id" id="rspCardClassSelect" class="form-select form-select-sm fw-bold">
+              {% for c in classes %}
+              <option value="{{ c.id }}" {% if roll_pattern_class and roll_pattern_class.id == c.id %}selected{% endif %}>
+                {{ c.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-md-2 col-sm-6">
+            <label class="form-label small fw-bold mb-1">Prefix <span class="text-muted fw-normal">(Optional)</span></label>
+            <input type="text" name="roll_prefix" id="rspCardPrefix" class="form-control form-control-sm font-monospace" maxlength="20" placeholder="e.g. KMS- or C1-">
+          </div>
+
+          <div class="col-md-2 col-sm-6">
+            <label class="form-label small fw-bold mb-1">Start Number *</label>
+            <input type="number" name="roll_start_number" id="rspCardStart" class="form-control form-control-sm font-monospace fw-bold" min="0" required placeholder="e.g. 100">
+          </div>
+
+          <div class="col-md-2 col-sm-6">
+            <label class="form-label small fw-bold mb-1">Zero Padding</label>
+            <select name="roll_zero_pad" id="rspCardZeroPad" class="form-select form-select-sm">
+              <option value="0">None (1, 100, 101)</option>
+              <option value="2">2 Digits (01, 02...)</option>
+              <option value="3">3 Digits (001, 002...)</option>
+              <option value="4">4 Digits (0001, 0002...)</option>
+              <option value="5">5 Digits (00001...)</option>
+            </select>
+          </div>
+
+          <div class="col-md-1 col-sm-6">
+            <label class="form-label small fw-bold mb-1">Suffix</label>
+            <input type="text" name="roll_suffix" id="rspCardSuffix" class="form-control form-control-sm font-monospace" maxlength="20" placeholder="-A">
+          </div>
+
+          <div class="col-md-2 col-sm-6">
+            <label class="form-label small fw-bold mb-1">Student Ordering</label>
+            <select name="order_by" id="rspCardOrderBy" class="form-select form-select-sm">
+              <option value="current">Keep Current Order</option>
+              <option value="name">Alphabetical (A–Z)</option>
+              <option value="id">Registration Order</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Quick Presets + Live Preview -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top">
+          <div class="d-flex flex-wrap align-items-center gap-1">
+            <span class="small fw-bold text-muted me-1"><i class="fas fa-magic text-primary me-1"></i>Quick Presets:</span>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rsp-preset" data-prefix="" data-start="100" data-pad="0" data-suffix="">100, 101...</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rsp-preset" data-prefix="" data-start="101" data-pad="0" data-suffix="">101, 102...</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rsp-preset" data-prefix="" data-start="1" data-pad="2" data-suffix="">01, 02...</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rsp-preset" data-prefix="KMS-" data-start="100" data-pad="0" data-suffix="">KMS-100...</button>
+          </div>
+
+          <div class="bg-light border rounded px-3 py-1 small">
+            <span class="text-muted fw-bold me-1">Live Serial Preview:</span>
+            <span id="rspCardLivePreview" class="fw-bold text-primary font-monospace">-</span>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch" name="auto_reserial_on_delete" value="1" id="rspCardAutoToggle" checked>
+            <label class="form-check-label small fw-semibold text-dark" for="rspCardAutoToggle">
+              Auto-update remaining roll numbers in this class whenever any student is deleted (no broken serials)
+            </label>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-outline-dark btn-sm fw-bold" onclick="document.getElementById('rspCardApplyScope').value='all'; return confirm('Re-serialize ALL active classes using each class\'s own saved serial pattern to fix any gaps?');">
+              <i class="fas fa-sync-alt me-1"></i> Fix Gaps (All Classes)
+            </button>
+            <button type="submit" class="btn btn-primary btn-sm fw-bold px-3 shadow-sm" onclick="document.getElementById('rspCardApplyScope').value='single';">
+              <i class="fas fa-check-circle me-1"></i> Save Pattern &amp; Re-Number Class
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script id="rspCardConfigsData" type="application/json">{{ class_roll_configs_json|safe }}</script>
+<script>
+(function() {
+  var dataEl = document.getElementById("rspCardConfigsData");
+  if (!dataEl) return;
+  var configs = {};
+  try { configs = JSON.parse(dataEl.textContent || "{}"); } catch (e) { configs = {}; }
+
+  var classSel = document.getElementById("rspCardClassSelect");
+  var prefixInp = document.getElementById("rspCardPrefix");
+  var startInp = document.getElementById("rspCardStart");
+  var padSel = document.getElementById("rspCardZeroPad");
+  var suffixInp = document.getElementById("rspCardSuffix");
+  var autoChk = document.getElementById("rspCardAutoToggle");
+  var previewEl = document.getElementById("rspCardLivePreview");
+
+  function fmtRoll(num, prefix, pad, suffix) {
+    var s = String(num);
+    if (pad > 1 && s.length < pad) {
+      s = "0".repeat(pad - s.length) + s;
+    }
+    return (prefix || "") + s + (suffix || "");
+  }
+
+  function updatePreview() {
+    if (!previewEl) return;
+    var cid = classSel ? classSel.value : "";
+    var cfg = configs[cid] || { active_count: 0 };
+    var prefix = prefixInp ? prefixInp.value.trim() : "";
+    var start = parseInt(startInp ? startInp.value : "1", 10);
+    if (isNaN(start) || start < 0) start = 1;
+    var pad = parseInt(padSel ? padSel.value : "0", 10) || 0;
+    var suffix = suffixInp ? suffixInp.value.trim() : "";
+    var count = cfg.active_count || 0;
+
+    var r1 = fmtRoll(start, prefix, pad, suffix);
+    var r2 = fmtRoll(start + 1, prefix, pad, suffix);
+    var r3 = fmtRoll(start + 2, prefix, pad, suffix);
+    if (count > 3) {
+      var rLast = fmtRoll(start + count - 1, prefix, pad, suffix);
+      previewEl.textContent = r1 + ", " + r2 + ", " + r3 + " ... " + rLast + " (" + count + " students)";
+    } else if (count > 0) {
+      var arr = [];
+      for (var i = 0; i < count; i++) arr.push(fmtRoll(start + i, prefix, pad, suffix));
+      previewEl.textContent = arr.join(", ") + " (" + count + " student" + (count === 1 ? "" : "s") + ")";
+    } else {
+      previewEl.textContent = r1 + ", " + r2 + ", " + r3 + "... (0 active students)";
+    }
+  }
+
+  function loadClassConfig() {
+    if (!classSel) return;
+    var cfg = configs[classSel.value];
+    if (!cfg) return;
+    if (prefixInp) prefixInp.value = cfg.prefix || "";
+    if (startInp) startInp.value = (cfg.start !== null && cfg.start !== undefined) ? cfg.start : 1;
+    if (padSel) padSel.value = String(cfg.zero_pad || 0);
+    if (suffixInp) suffixInp.value = cfg.suffix || "";
+    if (autoChk) autoChk.checked = !!cfg.auto_reserial;
+    updatePreview();
+  }
+
+  if (classSel) {
+    classSel.addEventListener("change", loadClassConfig);
+    loadClassConfig();
+  }
+  [prefixInp, startInp, padSel, suffixInp].forEach(function(el) {
+    if (el) {
+      el.addEventListener("input", updatePreview);
+      el.addEventListener("change", updatePreview);
+    }
+  });
+
+  document.querySelectorAll("#rollSerialPatternCard .js-rsp-preset").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      if (prefixInp) prefixInp.value = btn.getAttribute("data-prefix") || "";
+      if (startInp) startInp.value = btn.getAttribute("data-start") || "100";
+      if (padSel) padSel.value = btn.getAttribute("data-pad") || "0";
+      if (suffixInp) suffixInp.value = btn.getAttribute("data-suffix") || "";
+      updatePreview();
+    });
+  });
+})();
+</script>
+{% endif %}

@@ -302,10 +302,49 @@ class ClassLevel(models.Model):
     level = models.CharField(max_length=20, choices=LEVEL_CHOICES)
     monthly_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
 
+    # Per-Class Auto Roll Number / Serial Pattern Configuration
+    roll_prefix = models.CharField(
+        max_length=20,
+        blank=True,
+        default="",
+        help_text="Optional prefix before serial number (e.g. KMS-, C1-, 2026-)",
+    )
+    roll_start_number = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Starting serial number for students in this class (e.g. 1, 51, 100, 101, 201)",
+    )
+    roll_zero_pad = models.PositiveSmallIntegerField(
+        default=0,
+        help_text="Minimum number of digits with leading zeros (e.g. 2 for 01, 02; 3 for 001; 0 for no padding)",
+    )
+    roll_suffix = models.CharField(
+        max_length=20,
+        blank=True,
+        default="",
+        help_text="Optional suffix after serial number (e.g. -A, /26)",
+    )
+    auto_reserial_on_delete = models.BooleanField(
+        default=True,
+        help_text="Automatically re-number remaining students in this class whenever a student is deleted",
+    )
+
     class Meta:
         ordering = ["id"]
         verbose_name = "Class Level"
         verbose_name_plural = "Class Levels"
+
+    def format_roll(self, number):
+        pad = int(self.roll_zero_pad or 0)
+        num_str = f"{int(number):0{pad}d}" if pad > 1 else str(int(number))
+        return f"{self.roll_prefix or ''}{num_str}{self.roll_suffix or ''}"
+
+    @property
+    def roll_pattern_preview(self):
+        if self.roll_start_number is None:
+            return "Auto-detected"
+        s = self.roll_start_number
+        return f"{self.format_roll(s)}, {self.format_roll(s + 1)}, {self.format_roll(s + 2)}..."
 
     def __str__(self):
         return self.name

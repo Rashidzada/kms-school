@@ -177,13 +177,25 @@ class Student(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.admission_no:
-            # Auto-numbering: highest existing numeric admission_no + 1, starting at 1001
-            existing_numbers = []
-            for s in Student.objects.values_list("admission_no", flat=True):
-                if s and s.isdigit():
-                    existing_numbers.append(int(s))
-            next_num = max(existing_numbers) + 1 if existing_numbers else 1001
-            self.admission_no = str(next_num)
+            # Prefer per-class continuous serial pattern when a class is assigned
+            next_class_roll = None
+            if self.current_class_id:
+                try:
+                    from .roll_utils import get_next_roll_number_for_class
+                    next_class_roll = get_next_roll_number_for_class(self.current_class)
+                except Exception:
+                    next_class_roll = None
+
+            if next_class_roll:
+                self.admission_no = next_class_roll
+            else:
+                # Fallback auto-numbering: highest existing numeric admission_no + 1, starting at 1001
+                existing_numbers = []
+                for s in Student.objects.values_list("admission_no", flat=True):
+                    if s and s.isdigit():
+                        existing_numbers.append(int(s))
+                next_num = max(existing_numbers) + 1 if existing_numbers else 1001
+                self.admission_no = str(next_num)
         super().save(*args, **kwargs)
 
 

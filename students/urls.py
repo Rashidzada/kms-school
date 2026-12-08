@@ -25,6 +25,7 @@ urlpatterns = [
     path("<int:pk>/delete/", views.student_delete, name="student_delete"),
     path("bulk-delete/", views.student_bulk_delete, name="student_bulk_delete"),
     path("class/<int:class_id>/delete/", views.class_students_delete, name="class_students_delete"),
+    path("roll-serial/update/", views.update_class_roll_serial, name="update_class_roll_serial"),
 
     # Student QR Code, ID Cards & Attendance System (KMS V4)
     path("<int:pk>/qr-code/", views.student_qr_image, name="student_qr_image"),

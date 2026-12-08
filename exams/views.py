@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import re
 from datetime import date, datetime
@@ -22,6 +23,7 @@ from finance.utils import initialize_ledger_months
 from school.excel_utils import clean_adm_no, excel_download_response, get_thin_border, resolve_class_level
 from school.models import AcademicSession, ClassLevel, SchoolSetting, Section
 from students.models import Student
+from students.roll_utils import ensure_class_roll_pattern, student_roll_sort_key
 
 from .forms import ClassSubjectForm, ExamForm, SubjectForm
 from .models import (
@@ -395,6 +397,7 @@ def subject_award_sheet(request):
         if selected_section:
             students_qs = students_qs.filter(current_section=selected_section)
         students = list(students_qs)
+        students.sort(key=lambda s: (s.current_class_id or 0, student_roll_sort_key(s)))
 
         # Existing marks map
         existing_marks = {}
@@ -2222,6 +2225,7 @@ def roll_number_slips(request):
         )
 
     students = list(students_qs)
+    students.sort(key=lambda s: (s.current_class_id or 0, student_roll_sort_key(s)))
 
     # Pre-fetch ClassSubjects & ExamDateSheets for relevant classes (plus datesheet_class)
     class_ids = {s.current_class_id for s in students if s.current_class_id}
@@ -2276,6 +2280,27 @@ def roll_number_slips(request):
         for c in classes
     ]
 
+    # Per-class Roll Serial Pattern config map for the Roll Serial Pattern Manager
+    active_counts_by_class = dict(
+        Student.objects.filter(status="Active")
+        .values("current_class_id")
+        .annotate(cnt=Count("id"))
+        .values_list("current_class_id", "cnt")
+    )
+    class_roll_configs = {}
+    for c in classes:
+        eff_prefix, eff_start, eff_pad, eff_suffix = ensure_class_roll_pattern(c, save=False)
+        class_roll_configs[str(c.id)] = {
+            "id": c.id,
+            "name": c.name,
+            "prefix": eff_prefix,
+            "start": eff_start,
+            "zero_pad": eff_pad,
+            "suffix": eff_suffix,
+            "auto_reserial": bool(c.auto_reserial_on_delete),
+            "active_count": active_counts_by_class.get(c.id, 0),
+        }
+
     # Build slip records
     slip_records = []
     for s in students:
@@ -2302,6 +2327,8 @@ def roll_number_slips(request):
         "slip_records": slip_records,
         "total_slips": len(slip_records),
         "datesheet_class": datesheet_class,
+        "roll_pattern_class": selected_class or datesheet_class,
+        "class_roll_configs_json": json.dumps(class_roll_configs),
         "datesheet_editor_rows": datesheet_editor_rows,
         "datesheet_set_count": datesheet_set_count,
         "datesheet_total_count": len(datesheet_editor_rows),
@@ -2773,6 +2800,7 @@ def blank_marks_sheet(request):
         students_qs = students_qs.filter(current_section=selected_section)
 
     students = list(students_qs)
+    students.sort(key=lambda s: (s.current_class_id or 0, student_roll_sort_key(s)))
 
     context = {
         "school_setting": school_setting,

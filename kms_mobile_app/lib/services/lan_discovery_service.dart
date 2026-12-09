@@ -51,7 +51,7 @@ class LanDiscoveryService {
 
   static Future<String> loadSavedSchoolName() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_prefSchoolName) ?? 'KMS School Portal';
+    return prefs.getString(_prefSchoolName) ?? 'School Management System (SMS)';
   }
 
   static Future<void> saveServer(ServerInfo info) async {
@@ -84,8 +84,8 @@ class LanDiscoveryService {
             schoolName:
                 (decoded['school_name'] as String?)?.trim().isNotEmpty == true
                     ? decoded['school_name'] as String
-                    : 'KMS School Portal',
-            shortName: (decoded['short_name'] as String?) ?? 'KMS',
+                    : 'School Management System (SMS)',
+            shortName: (decoded['short_name'] as String?) ?? 'SMS',
             tagline: (decoded['tagline'] as String?) ?? '',
           );
         }

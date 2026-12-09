@@ -86,7 +86,7 @@ class _ServerSetupScreenState extends State<ServerSetupScreen> {
     if (normalized.isEmpty) return;
     await LanDiscoveryService.saveServerUrlOnly(normalized);
     if (!mounted) return;
-    _openPortal(normalized, 'KMS School Portal');
+    _openPortal(normalized, 'School Management System (SMS)');
   }
 
   Future<void> _autoFindServer() async {
@@ -187,25 +187,29 @@ class _ServerSetupScreenState extends State<ServerSetupScreen> {
                     child: Column(
                       children: [
                         Container(
-                          width: 68,
-                          height: 68,
+                          width: 84,
+                          height: 84,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.35),
-                              width: 2,
-                            ),
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.25),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                           ),
-                          child: const Icon(
-                            Icons.school_rounded,
-                            color: Colors.white,
-                            size: 36,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: Image.asset(
+                              'assets/images/sms_logo.png',
+                              fit: BoxFit.cover,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 14),
                         const Text(
-                          'KMS School Mobile Portal',
+                          'School Management System',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Colors.white,
@@ -213,7 +217,27 @@ class _ServerSetupScreenState extends State<ServerSetupScreen> {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text(
+                            'SMS MOBILE PORTAL',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         Text(
                           'Connect over Wi-Fi LAN for full software access & instant Student / Teacher camera photo uploads',
                           textAlign: TextAlign.center,
@@ -251,7 +275,7 @@ class _ServerSetupScreenState extends State<ServerSetupScreen> {
                           ),
                           const SizedBox(height: 6),
                           const Text(
-                            'Enter the Wi-Fi IP shown when KMS runs on your PC (e.g. http://192.168.100.7:8000)',
+                            'Enter the Wi-Fi IP shown when your School Management software runs on the PC (e.g. http://192.168.100.7:8000)',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: Color(0xFF64748B),
@@ -426,8 +450,8 @@ class _ServerSetupScreenState extends State<ServerSetupScreen> {
                         SizedBox(height: 8),
                         Text(
                           '1. Connect this phone and the School PC to the same Wi-Fi.\n'
-                          '2. On the School PC, start KMS using kms_run.bat.\n'
-                          '3. If blocked by Windows Firewall, run kms_allow_mobile_firewall.bat once on the PC.',
+                          '2. On the School PC, start the School Management software.\n'
+                          '3. If blocked by Windows Firewall, run the LAN firewall allow script once on the PC.',
                           style: TextStyle(
                             fontSize: 12.2,
                             color: Color(0xFF475569),

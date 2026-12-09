@@ -6,16 +6,16 @@ import 'services/lan_discovery_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const KmsSchoolMobileApp());
+  runApp(const SchoolManagementMobileApp());
 }
 
-class KmsSchoolMobileApp extends StatelessWidget {
-  const KmsSchoolMobileApp({super.key});
+class SchoolManagementMobileApp extends StatelessWidget {
+  const SchoolManagementMobileApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'KMS School Portal',
+      title: 'School Management System (SMS)',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
@@ -68,24 +68,42 @@ class _AppBootstrapScreenState extends State<_AppBootstrapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFF1A365D),
+    return Scaffold(
+      backgroundColor: const Color(0xFF1A365D),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.school_rounded, color: Colors.white, size: 56),
-            SizedBox(height: 16),
-            Text(
-              'KMS School Portal',
+            ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Image.asset(
+                'assets/images/sms_logo.png',
+                width: 108,
+                height: 108,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'School Management System',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            SizedBox(height: 18),
-            CircularProgressIndicator(color: Colors.white),
+            const SizedBox(height: 4),
+            Text(
+              'SMS Mobile Portal',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.8),
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 22),
+            const CircularProgressIndicator(color: Colors.white),
           ],
         ),
       ),

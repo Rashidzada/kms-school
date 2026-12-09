@@ -154,7 +154,7 @@ class _PortalWebViewScreenState extends State<PortalWebViewScreen> {
                   ),
                 ),
                 const Text(
-                  'Upload Photo or File to KMS',
+                  'Upload Photo or File',
                   style: TextStyle(
                     fontSize: 16.5,
                     fontWeight: FontWeight.w800,
@@ -313,28 +313,89 @@ class _PortalWebViewScreenState extends State<PortalWebViewScreen> {
                   ),
                 ),
               ),
-              Text(
-                widget.schoolName,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                  color: Color(0xFF1A365D),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Connected PC: ${widget.baseUrl}',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/images/sms_logo.png',
+                      width: 44,
+                      height: 44,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.schoolName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15.5,
+                            color: Color(0xFF1A365D),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Connected PC: ${widget.baseUrl}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const Divider(height: 22),
-              ListTile(
-                leading: const Icon(Icons.refresh_rounded, color: Color(0xFF1A365D)),
-                title: const Text('Reload Current Page'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _controller.reload();
-                },
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        if (await _controller.canGoBack()) {
+                          await _controller.goBack();
+                        }
+                      },
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                      label: const Text('Back'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        if (await _controller.canGoForward()) {
+                          await _controller.goForward();
+                        }
+                      },
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                      label: const Text('Forward'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _controller.reload();
+                      },
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('Reload'),
+                    ),
+                  ),
+                ],
               ),
+              const SizedBox(height: 8),
               ListTile(
                 leading: const Icon(Icons.camera_alt_rounded, color: Color(0xFF0F766E)),
                 title: const Text('Open Mobile Photo Studio'),
@@ -387,7 +448,7 @@ class _PortalWebViewScreenState extends State<PortalWebViewScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Press back again to exit KMS Mobile Portal'),
+            content: Text('Press back again to exit School Management System (SMS)'),
             duration: Duration(seconds: 2),
           ),
         );
@@ -522,7 +583,7 @@ class _PortalWebViewScreenState extends State<PortalWebViewScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Address: $_currentUrl\n${_errorDescription.isNotEmpty ? _errorDescription : "Make sure your phone is on the same Wi-Fi and kms_run.bat is running on the computer."}',
+              'Address: $_currentUrl\n${_errorDescription.isNotEmpty ? _errorDescription : "Make sure your phone is on the same Wi-Fi and the School Management server is running on the computer."}',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 13,

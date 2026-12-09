@@ -110,6 +110,7 @@ def get_local_lan_ips():
 def _find_mobile_apk_path():
     """Return absolute path to the built Android APK if present."""
     candidates = [
+        os.path.join(settings.BASE_DIR, "kms_mobile_app", "release", "School_Management_SMS.apk"),
         os.path.join(settings.BASE_DIR, "kms_mobile_app", "release", "KMS_Mobile_App.apk"),
         os.path.join(
             settings.BASE_DIR,
@@ -154,14 +155,14 @@ def api_mobile_ping(request):
 
 
 def download_mobile_apk(request):
-    """Serve the ready-to-install Android Flutter APK directly over Wi-Fi LAN."""
+    """Serve the ready-to-install School Management System (SMS) Android APK over Wi-Fi LAN."""
     apk_path = _find_mobile_apk_path()
     if not apk_path:
         raise Http404("Android APK not built yet.")
     return FileResponse(
         open(apk_path, "rb"),
         as_attachment=True,
-        filename="KMS_Mobile_App.apk",
+        filename="School_Management_SMS.apk",
         content_type="application/vnd.android.package-archive",
     )
 

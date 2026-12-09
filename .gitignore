@@ -201,5 +201,11 @@ $RECYCLE.BIN/
 # Windows shortcuts
 *.lnk
 
+# Local large installers & marketing assets (never push to GitHub)
+DB python/
+DB python.zip
+KMS_Cover_Landscape.png
+KMS_TikTok_Cover_Vertical.png
+
 # End of https://www.gitignore.io/api/django,python,windows
 

@@ -1,5 +1,5 @@
 from django.urls import path
-from . import timetable_views, views
+from . import mobile_views, timetable_views, views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
@@ -27,5 +27,12 @@ urlpatterns = [
     path("timetable/print/", timetable_views.timetable_print_view, name="timetable_print_view"),
     path("timetable/api/update-cell/", timetable_views.api_update_timetable_cell, name="api_update_timetable_cell"),
     path("timetable/reset-default/", timetable_views.api_reset_default_timetable, name="api_reset_default_timetable"),
+
+    # Mobile Wi-Fi LAN Connect & Mobile Camera Photo Studio
+    path("mobile-connect/", mobile_views.mobile_lan_connect, name="mobile_lan_connect"),
+    path("mobile-connect/download-apk/", mobile_views.download_mobile_apk, name="download_mobile_apk"),
+    path("mobile-photos/", mobile_views.mobile_photo_studio, name="mobile_photo_studio"),
+    path("mobile-photos/upload/", mobile_views.api_mobile_upload_photo, name="api_mobile_upload_photo"),
+    path("api/mobile/ping/", mobile_views.api_mobile_ping, name="api_mobile_ping"),
 ]
 

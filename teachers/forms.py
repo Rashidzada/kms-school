@@ -45,6 +45,9 @@ class TeacherForm(forms.ModelForm):
             "experience": forms.Textarea(attrs={"rows": 2}),
             "address": forms.Textarea(attrs={"rows": 2}),
             "remarks": forms.Textarea(attrs={"rows": 2}),
+            "profile_picture": forms.ClearableFileInput(
+                attrs={"accept": "image/*", "class": "form-control"}
+            ),
         }
         labels = {
             "teacher_id": "Staff ID (Optional — Auto-generated if blank)",

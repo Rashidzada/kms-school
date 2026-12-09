@@ -18,6 +18,7 @@ class SoftwareLicenseMiddleware:
         "/media/",
         "/favicon.ico",
         "/admin/login/",
+        "/api/mobile/ping/",
     ]
 
     def __init__(self, get_response):

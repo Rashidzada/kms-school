@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+
+{% block title %}Mobile Wi-Fi App &amp; LAN Connect{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1 text-primary">
+        <i class="fas fa-mobile-screen-button me-2"></i> Mobile Wi-Fi LAN Connect &amp; Android App
+      </h4>
+      <p class="text-muted small mb-0">
+        Access the complete {{ school_setting.name|default:"KMS School Management System" }} from your Android phone on the same Wi-Fi — including live mobile camera photo uploads for students &amp; teachers.
+      </p>
+    </div>
+    <a href="{% url 'mobile_photo_studio' %}" class="btn btn-primary fw-bold shadow-sm">
+      <i class="fas fa-camera me-2"></i> Open Mobile Photo Studio
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <!-- Left Card: LAN URL & Portal QR -->
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-header bg-primary text-white py-3 d-flex align-items-center justify-content-between">
+          <span class="fw-bold"><i class="fas fa-wifi me-2"></i> Step 1: Connect Phone on Same Wi-Fi</span>
+          <span class="badge bg-light text-primary">Port {{ port }}</span>
+        </div>
+        <div class="card-body p-4 text-center">
+          {% if portal_qr %}
+            <div class="d-inline-block p-3 bg-white border rounded-4 shadow-sm mb-3">
+              <img src="data:image/png;base64,{{ portal_qr }}" alt="LAN Portal QR Code" style="width: 200px; height: 200px;">
+            </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <div class="text-muted small mb-1">Primary Wi-Fi LAN Address (Enter in KMS Mobile App or Phone Browser)</div>
+            <div class="input-group justify-content-center" style="max-width: 420px; margin: 0 auto;">
+              <input type="text" id="primaryLanUrl" class="form-control text-center fw-bold font-monospace bg-light" value="{{ primary_url }}" readonly>
+              <button class="btn btn-outline-primary fw-bold" type="button" onclick="copyLanUrl()">
+                <i class="fas fa-copy me-1"></i> Copy
+              </button>
+            </div>
+          </div>
+
+          {% if lan_ips %}
+            <div class="text-start mt-4">
+              <div class="small fw-bold text-uppercase text-muted mb-2">Detected Network Addresses on this PC</div>
+              <div class="list-group list-group-flush border rounded-3">
+                {% for item in lan_ips %}
+                  <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                      <span class="badge {% if item.is_wifi %}bg-success{% else %}bg-secondary{% endif %} me-2">
+                        <i class="fas {% if item.is_wifi %}fa-wifi{% else %}fa-network-wired{% endif %} me-1"></i>{{ item.label }}
+                      </span>
+                      <code class="fw-bold text-dark">{{ item.url }}</code>
+                    </div>
+                    <a href="{{ item.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                      Open <i class="fas fa-external-link-alt ms-1"></i>
+                    </a>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          {% else %}
+            <div class="alert alert-warning mt-3 text-start small">
+              <i class="fas fa-exclamation-triangle me-1"></i>
+              No active Wi-Fi/LAN IPv4 address detected. Connect this computer to Wi-Fi and refresh this page.
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Card: Android Flutter App APK Download -->
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-header bg-success text-white py-3 d-flex align-items-center justify-content-between">
+          <span class="fw-bold"><i class="fab fa-android me-2"></i> Step 2: Install KMS Android App</span>
+          {% if apk_available %}
+            <span class="badge bg-light text-success">{{ apk_size_mb }} MB APK Ready</span>
+          {% else %}
+            <span class="badge bg-warning text-dark">APK Pending Build</span>
+          {% endif %}
+        </div>
+        <div class="card-body p-4 text-center">
+          {% if apk_available %}
+            {% if apk_qr %}
+              <div class="d-inline-block p-3 bg-white border rounded-4 shadow-sm mb-3">
+                <img src="data:image/png;base64,{{ apk_qr }}" alt="APK Download QR Code" style="width: 200px; height: 200px;">
+              </div>
+            {% endif %}
+            <p class="small text-muted mb-3">
+              Scan this QR code with your Android phone camera (on the same Wi-Fi) or tap the button below on your phone to download &amp; install <strong>KMS School Portal App</strong>.
+            </p>
+            <div class="d-grid gap-2 col-md-9 mx-auto mb-3">
+              <a href="{% url 'download_mobile_apk' %}" class="btn btn-success btn-lg fw-bold shadow-sm">
+                <i class="fab fa-android me-2"></i> Download KMS_Mobile_App.apk ({{ apk_size_mb }} MB)
+              </a>
+            </div>
+            <div class="alert alert-light border text-start small mb-0">
+              <div class="fw-bold text-dark mb-1"><i class="fas fa-check-circle text-success me-1"></i> What the Android App gives you:</div>
+              <ul class="mb-0 ps-3">
+                <li>Full School Software inside a clean mobile browser view (Students, Teachers, Fees, Exams, Attendance, Reports).</li>
+                <li>One-tap <strong>Photo Studio</strong> button at the bottom to snap Student &amp; Teacher photos directly with the phone camera or pick from gallery.</li>
+                <li>All photos save directly into this computer's KMS software &amp; PostgreSQL database automatically.</li>
+                <li><strong>Auto-Find School PC on Wi-Fi</strong> if your router changes the computer's IP address.</li>
+              </ul>
+            </div>
+          {% else %}
+            <div class="py-4">
+              <i class="fab fa-android fa-4x text-muted mb-3"></i>
+              <h6 class="fw-bold">Android APK not generated yet</h6>
+              <p class="small text-muted">
+                Build the Flutter app inside <code>kms_mobile_app/</code> using <code>flutter build apk --release</code> and place the APK in <code>kms_mobile_app/release/KMS_Mobile_App.apk</code>.
+              </p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Troubleshooting / Firewall Note -->
+  <div class="card shadow-sm border-0 mt-4">
+    <div class="card-body p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="bg-warning bg-opacity-10 text-warning p-3 rounded-circle">
+          <i class="fas fa-shield-halved fa-lg"></i>
+        </div>
+        <div>
+          <div class="fw-bold text-dark">Phone can't reach the PC over Wi-Fi?</div>
+          <div class="small text-muted">
+            1) Make sure both PC and mobile phone are on the <strong>same Wi-Fi network</strong>.
+            2) Start the software using <code>kms_run.bat</code> (runs on <code>0.0.0.0:8000</code>).
+            3) Run <code>kms_allow_mobile_firewall.bat</code> once as Administrator to allow Port <code>{{ port }}</code> in Windows Firewall.
+          </div>
+        </div>
+      </div>
+      <a href="{% url 'mobile_photo_studio' %}" class="btn btn-outline-primary fw-bold text-nowrap">
+        <i class="fas fa-camera-retro me-1"></i> Go to Photo Studio
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+function copyLanUrl() {
+  var el = document.getElementById('primaryLanUrl');
+  if (!el) return;
+  el.select();
+  el.setSelectionRange(0, 99999);
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(el.value);
+  } else {
+    document.execCommand('copy');
+  }
+  alert('Copied Wi-Fi URL: ' + el.value);
+}
+</script>
+{% endblock %}

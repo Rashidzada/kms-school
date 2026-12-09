@@ -31,6 +31,9 @@ class StudentForm(forms.ModelForm):
             "dob": forms.DateInput(attrs={"type": "date"}),
             "residence": forms.Textarea(attrs={"rows": 2}),
             "remarks": forms.Textarea(attrs={"rows": 2}),
+            "profile_picture": forms.ClearableFileInput(
+                attrs={"accept": "image/*", "class": "form-control"}
+            ),
         }
 
     def __init__(self, *args, **kwargs):

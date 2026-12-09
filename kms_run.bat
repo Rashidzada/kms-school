@@ -63,7 +63,7 @@ echo     [OK] Virtual Environment ready.
 echo.
 
 :: 3. Check Port 8000 & Free if Stale Process Exists
-echo [*] Preparing Port 8000 for KMS Web Portal...
+echo [*] Preparing Port 8000 for KMS Web Portal (PC + Mobile Wi-Fi LAN)...
 for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8000" ^| findstr "LISTENING"') do (
     echo     [!] Freeing existing process on port 8000 [PID: %%a]...
     taskkill /F /PID %%a >nul 2>&1
@@ -71,26 +71,49 @@ for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8000" ^| findstr "LISTENING
 echo     [OK] Port 8000 is ready.
 echo.
 
+:: 3b. Ensure Windows Firewall allows Wi-Fi LAN Mobile Access on TCP Port 8000
+netsh advfirewall firewall show rule name="KMS School LAN Port 8000" >nul 2>&1
+if %ERRORLEVEL% neq 0 (
+    netsh advfirewall firewall add rule name="KMS School LAN Port 8000" dir=in action=allow protocol=TCP localport=8000 profile=any >nul 2>&1
+    if %ERRORLEVEL% equ 0 (
+        echo     [OK] Windows Firewall rule created for Mobile Wi-Fi LAN access (Port 8000).
+    ) else (
+        echo     [NOTE] If your mobile phone cannot connect over Wi-Fi, run
+        echo            'kms_allow_mobile_firewall.bat' ONCE as Administrator.
+    )
+    echo.
+)
+
+:: 3c. Detect Local Wi-Fi / LAN IPv4 Address
+set "LAN_IP=127.0.0.1"
+for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "$ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.InterfaceAlias -match 'Wi-Fi|Wireless|WLAN' } | Select-Object -First 1 -ExpandProperty IPAddress); if (-not $ip) { $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1 -ExpandProperty IPAddress) }; if ($ip) { Write-Output $ip }"`) do (
+    set "LAN_IP=%%i"
+)
+
 :: 4. Launch Browser Automatically (Delayed by 2 seconds)
 start "" cmd /c "timeout /t 2 /nobreak >nul & start http://127.0.0.1:8000/"
 
 :: 5. Display Portal Details
 echo ==============================================================================
-echo    APPLICATION LAUNCHED SUCCESSFULLY
+echo    APPLICATION LAUNCHED SUCCESSFULLY (PC + MOBILE WI-FI LAN ENABLED)
 echo ==============================================================================
 echo.
-echo    URL:              http://127.0.0.1:8000/
+echo    PC URL:           http://127.0.0.1:8000/
+echo    Mobile Wi-Fi URL: http://%LAN_IP%:8000/
+echo    Mobile Connect:   http://%LAN_IP%:8000/mobile-connect/
 echo    Admin Username:   admin
 echo    Admin Password:   admin123
 echo    Database Engine:  PostgreSQL (kms_db)
 echo.
-echo    [NOTE] Keep this terminal window open while using the software.
-echo           To stop the server, press CTRL+C or close this window.
+echo    [MOBILE] Connect your phone to the SAME Wi-Fi and open the KMS Mobile App
+echo             or browse to: http://%LAN_IP%:8000/
+echo    [NOTE]   Keep this terminal window open while using the software.
+echo             To stop the server, press CTRL+C or close this window.
 echo ==============================================================================
 echo.
 
-:: 6. Run Django Development Server
-"%PROJECT_DIR%\venv\Scripts\python.exe" manage.py runserver 127.0.0.1:8000
+:: 6. Run Django Development Server on all LAN interfaces (0.0.0.0:8000)
+"%PROJECT_DIR%\venv\Scripts\python.exe" manage.py runserver 0.0.0.0:8000
 
 if %ERRORLEVEL% neq 0 (
     color 4F

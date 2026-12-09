@@ -1,0 +1,408 @@
+{% extends 'base.html' %}
+
+{% block title %}Mobile Photo Studio (Camera &amp; Upload){% endblock %}
+
+{% block extra_css %}
+<style>
+  .photo-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .photo-card:hover {
+    box-shadow: 0 6px 18px rgba(15, 36, 66, 0.08);
+  }
+  .avatar-box {
+    width: 74px;
+    height: 74px;
+    border-radius: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #e2e8f0;
+    position: relative;
+  }
+  .avatar-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .avatar-box.has-photo {
+    border-color: #10b981;
+  }
+  .btn-camera-action {
+    border-radius: 10px;
+    font-weight: 600;
+    padding: 0.48rem 0.75rem;
+    font-size: 0.85rem;
+  }
+  .studio-tabs .nav-link {
+    border-radius: 10px;
+    font-weight: 600;
+    color: #334155;
+    padding: 0.55rem 1rem;
+  }
+  .studio-tabs .nav-link.active {
+    background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 100%);
+    color: #fff;
+  }
+  .upload-spinner-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 36, 66, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+  }
+  .upload-spinner-overlay.active {
+    display: flex;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h4 class="fw-bold mb-1 text-primary">
+        <i class="fas fa-camera-retro me-2"></i> Mobile Photo Studio
+      </h4>
+      <p class="text-muted small mb-0">
+        Take photos with your mobile camera or upload from phone files — saved instantly to the software &amp; database.
+      </p>
+    </div>
+    <a href="{% url 'mobile_lan_connect' %}" class="btn btn-sm btn-outline-primary fw-bold">
+      <i class="fas fa-qrcode me-1"></i> Wi-Fi App Setup
+    </a>
+  </div>
+
+  <!-- Stats + Tabs -->
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body p-3">
+      <ul class="nav nav-pills studio-tabs gap-2 mb-3">
+        <li class="nav-item">
+          <a class="nav-link {% if tab == 'students' %}active{% endif %}" href="?tab=students">
+            <i class="fas fa-user-graduate me-1"></i> Students
+            <span class="badge {% if tab == 'students' %}bg-white text-primary{% else %}bg-primary-subtle text-primary{% endif %} ms-1">
+              {{ students_with_photo }}/{{ total_students }}
+            </span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if tab == 'teachers' %}active{% endif %}" href="?tab=teachers">
+            <i class="fas fa-chalkboard-teacher me-1"></i> Teachers &amp; Staff
+            <span class="badge {% if tab == 'teachers' %}bg-white text-primary{% else %}bg-success-subtle text-success{% endif %} ms-1">
+              {{ teachers_with_photo }}/{{ total_teachers }}
+            </span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if tab == 'school' %}active{% endif %}" href="?tab=school">
+            <i class="fas fa-school me-1"></i> School Logo
+          </a>
+        </li>
+      </ul>
+
+      {% if tab != 'school' %}
+        <form method="get" class="row g-2 align-items-center">
+          <input type="hidden" name="tab" value="{{ tab }}">
+          <div class="col-12 col-md-5">
+            <div class="input-group">
+              <span class="input-group-text bg-light"><i class="fas fa-search text-muted"></i></span>
+              <input type="text" name="q" value="{{ q }}" class="form-control"
+                     placeholder="{% if tab == 'students' %}Search student name, roll #, father name...{% else %}Search teacher name, ID, designation...{% endif %}">
+            </div>
+          </div>
+
+          {% if tab == 'students' %}
+            <div class="col-7 col-md-3">
+              <select name="class_id" class="form-select" onchange="this.form.submit()">
+                <option value="">All Classes</option>
+                {% for cls in classes %}
+                  <option value="{{ cls.id }}" {% if class_id == cls.id|stringformat:'s' %}selected{% endif %}>{{ cls.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+
+          <div class="col-5 col-md-2">
+            <div class="form-check form-switch pt-1">
+              <input class="form-check-input" type="checkbox" id="missingOnlySwitch" name="missing_only" value="1" {% if missing_only %}checked{% endif %} onchange="this.form.submit()">
+              <label class="form-check-label small fw-bold" for="missingOnlySwitch">No Photo</label>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary fw-bold flex-grow-1">Filter</button>
+            {% if q or class_id or missing_only %}
+              <a href="?tab={{ tab }}" class="btn btn-outline-secondary">Reset</a>
+            {% endif %}
+          </div>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Live Status Banner -->
+  <div id="photoUploadAlert" class="alert d-none shadow-sm fw-bold py-2 px-3 mb-3" role="alert"></div>
+
+  <!-- STUDENTS TAB -->
+  {% if tab == 'students' %}
+    <div class="row g-3">
+      {% for student in page_obj %}
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="photo-card p-3 h-100 d-flex flex-column justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+              <div class="avatar-box {% if student.profile_picture %}has-photo{% endif %}" id="avatar-student-{{ student.pk }}">
+                {% if student.profile_picture %}
+                  <img src="{{ student.profile_picture.url }}" alt="{{ student.full_name }}" id="img-student-{{ student.pk }}">
+                {% else %}
+                  <i class="fas fa-user-graduate fa-2x text-secondary" id="placeholder-student-{{ student.pk }}"></i>
+                {% endif %}
+                <div class="upload-spinner-overlay" id="spinner-student-{{ student.pk }}">
+                  <div class="spinner-border spinner-border-sm text-light" role="status"></div>
+                </div>
+              </div>
+              <div class="flex-grow-1 min-w-0">
+                <div class="fw-bold text-dark text-truncate">{{ student.full_name }}</div>
+                <div class="small text-muted text-truncate">
+                  {% if student.father_name %}S/D of {{ student.father_name }}{% else %}&mdash;{% endif %}
+                </div>
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                  <span class="badge bg-primary-subtle text-primary">Roll: {{ student.admission_no|default:student.pk }}</span>
+                  <span class="badge bg-light text-dark border">{{ student.current_class.name }} - {{ student.current_section.name }}</span>
+                  <span class="badge {% if student.profile_picture %}bg-success{% else %}bg-warning text-dark{% endif %}" id="badge-student-{{ student.pk }}">
+                    {% if student.profile_picture %}Photo Saved{% else %}No Photo{% endif %}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-2">
+              <label class="btn btn-primary btn-camera-action flex-grow-1 mb-0 text-center" style="cursor:pointer;">
+                <i class="fas fa-camera me-1"></i> Take Photo
+                <input type="file" accept="image/*" capture="environment" class="d-none kms-photo-input"
+                       data-entity-type="student" data-entity-id="{{ student.pk }}" data-entity-name="{{ student.full_name }}">
+              </label>
+              <label class="btn btn-outline-secondary btn-camera-action flex-grow-1 mb-0 text-center" style="cursor:pointer;">
+                <i class="fas fa-image me-1"></i> From File
+                <input type="file" accept="image/*" class="d-none kms-photo-input"
+                       data-entity-type="student" data-entity-id="{{ student.pk }}" data-entity-name="{{ student.full_name }}">
+              </label>
+              <a href="{% url 'student_detail' student.pk %}" class="btn btn-light border btn-camera-action" title="Open Student Profile">
+                <i class="fas fa-eye"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="col-12">
+          <div class="card border-0 shadow-sm p-5 text-center text-muted">
+            <i class="fas fa-user-graduate fa-3x mb-2 opacity-50"></i>
+            <div class="fw-bold">No matching students found.</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+  <!-- TEACHERS TAB -->
+  {% elif tab == 'teachers' %}
+    <div class="row g-3">
+      {% for teacher in page_obj %}
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="photo-card p-3 h-100 d-flex flex-column justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+              <div class="avatar-box {% if teacher.profile_picture %}has-photo{% endif %}" id="avatar-teacher-{{ teacher.pk }}">
+                {% if teacher.profile_picture %}
+                  <img src="{{ teacher.profile_picture.url }}" alt="{{ teacher.full_name }}" id="img-teacher-{{ teacher.pk }}">
+                {% else %}
+                  <i class="fas fa-chalkboard-teacher fa-2x text-secondary" id="placeholder-teacher-{{ teacher.pk }}"></i>
+                {% endif %}
+                <div class="upload-spinner-overlay" id="spinner-teacher-{{ teacher.pk }}">
+                  <div class="spinner-border spinner-border-sm text-light" role="status"></div>
+                </div>
+              </div>
+              <div class="flex-grow-1 min-w-0">
+                <div class="fw-bold text-dark text-truncate">{{ teacher.full_name }}</div>
+                <div class="small text-muted text-truncate">{{ teacher.designation|default:"Teacher" }}</div>
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                  <span class="badge bg-success-subtle text-success">{{ teacher.teacher_id }}</span>
+                  <span class="badge {% if teacher.profile_picture %}bg-success{% else %}bg-warning text-dark{% endif %}" id="badge-teacher-{{ teacher.pk }}">
+                    {% if teacher.profile_picture %}Photo Saved{% else %}No Photo{% endif %}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-2">
+              <label class="btn btn-success btn-camera-action flex-grow-1 mb-0 text-center" style="cursor:pointer;">
+                <i class="fas fa-camera me-1"></i> Take Photo
+                <input type="file" accept="image/*" capture="environment" class="d-none kms-photo-input"
+                       data-entity-type="teacher" data-entity-id="{{ teacher.pk }}" data-entity-name="{{ teacher.full_name }}">
+              </label>
+              <label class="btn btn-outline-secondary btn-camera-action flex-grow-1 mb-0 text-center" style="cursor:pointer;">
+                <i class="fas fa-image me-1"></i> From File
+                <input type="file" accept="image/*" class="d-none kms-photo-input"
+                       data-entity-type="teacher" data-entity-id="{{ teacher.pk }}" data-entity-name="{{ teacher.full_name }}">
+              </label>
+              <a href="{% url 'teacher_detail' teacher.pk %}" class="btn btn-light border btn-camera-action" title="Open Teacher Profile">
+                <i class="fas fa-eye"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="col-12">
+          <div class="card border-0 shadow-sm p-5 text-center text-muted">
+            <i class="fas fa-chalkboard-teacher fa-3x mb-2 opacity-50"></i>
+            <div class="fw-bold">No matching teachers found.</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+  <!-- SCHOOL LOGO TAB -->
+  {% elif tab == 'school' %}
+    <div class="row justify-content-center">
+      <div class="col-md-6">
+        <div class="photo-card p-4 text-center">
+          <div class="avatar-box mx-auto mb-3 {% if school_setting.logo %}has-photo{% endif %}" id="avatar-school_logo-1" style="width: 130px; height: 130px; border-radius: 50%;">
+            {% if school_setting.logo %}
+              <img src="{{ school_setting.logo.url }}" alt="School Logo" id="img-school_logo-1">
+            {% else %}
+              <i class="fas fa-school fa-3x text-secondary" id="placeholder-school_logo-1"></i>
+            {% endif %}
+            <div class="upload-spinner-overlay" id="spinner-school_logo-1">
+              <div class="spinner-border text-light" role="status"></div>
+            </div>
+          </div>
+          <h5 class="fw-bold mb-1">{{ school_setting.name|default:"School Management System" }}</h5>
+          <p class="small text-muted mb-3">Update your official school logo from mobile camera or phone gallery.</p>
+          <div class="d-flex justify-content-center gap-2">
+            <label class="btn btn-primary btn-camera-action mb-0" style="cursor:pointer;">
+              <i class="fas fa-camera me-1"></i> Take Logo Photo
+              <input type="file" accept="image/*" capture="environment" class="d-none kms-photo-input"
+                     data-entity-type="school_logo" data-entity-id="1" data-entity-name="School Logo">
+            </label>
+            <label class="btn btn-outline-secondary btn-camera-action mb-0" style="cursor:pointer;">
+              <i class="fas fa-image me-1"></i> Upload From File
+              <input type="file" accept="image/*" class="d-none kms-photo-input"
+                     data-entity-type="school_logo" data-entity-id="1" data-entity-name="School Logo">
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Pagination -->
+  {% if page_obj and page_obj.has_other_pages %}
+    <nav class="mt-4 d-flex justify-content-center">
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?tab={{ tab }}&q={{ q|urlencode }}&class_id={{ class_id }}&missing_only={% if missing_only %}1{% endif %}&page={{ page_obj.previous_page_number }}">Previous</a>
+          </li>
+        {% endif %}
+        <li class="page-item disabled">
+          <span class="page-link fw-bold">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?tab={{ tab }}&q={{ q|urlencode }}&class_id={{ class_id }}&missing_only={% if missing_only %}1{% endif %}&page={{ page_obj.next_page_number }}">Next</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const uploadUrl = "{% url 'api_mobile_upload_photo' %}";
+  const csrfToken = "{{ csrf_token }}";
+
+  function showAlert(type, message) {
+    const el = document.getElementById('photoUploadAlert');
+    if (!el) return;
+    el.className = 'alert alert-' + type + ' shadow-sm fw-bold py-2 px-3 mb-3';
+    el.innerHTML = (type === 'success' ? '<i class="fas fa-check-circle me-2"></i>' : '<i class="fas fa-exclamation-triangle me-2"></i>') + message;
+    el.classList.remove('d-none');
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(function() {
+      el.classList.add('d-none');
+    }, 4500);
+  }
+
+  document.querySelectorAll('.kms-photo-input').forEach(function(input) {
+    input.addEventListener('change', function() {
+      const file = this.files && this.files[0];
+      if (!file) return;
+
+      const entityType = this.dataset.entityType;
+      const entityId = this.dataset.entityId;
+      const entityName = this.dataset.entityName;
+
+      const spinner = document.getElementById('spinner-' + entityType + '-' + entityId);
+      const avatarBox = document.getElementById('avatar-' + entityType + '-' + entityId);
+      const badge = document.getElementById('badge-' + entityType + '-' + entityId);
+
+      if (spinner) spinner.classList.add('active');
+
+      const formData = new FormData();
+      formData.append('entity_type', entityType);
+      formData.append('entity_id', entityId);
+      formData.append('photo', file, file.name || 'mobile_photo.jpg');
+      formData.append('csrfmiddlewaretoken', csrfToken);
+
+      fetch(uploadUrl, {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin'
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        if (spinner) spinner.classList.remove('active');
+        if (data.success && data.photo_url) {
+          if (avatarBox) {
+            avatarBox.classList.add('has-photo');
+            let img = document.getElementById('img-' + entityType + '-' + entityId);
+            const placeholder = document.getElementById('placeholder-' + entityType + '-' + entityId);
+            if (placeholder) placeholder.remove();
+            if (!img) {
+              img = document.createElement('img');
+              img.id = 'img-' + entityType + '-' + entityId;
+              img.alt = entityName;
+              avatarBox.insertBefore(img, avatarBox.firstChild);
+            }
+            img.src = data.photo_url + '?t=' + Date.now();
+          }
+          if (badge) {
+            badge.className = 'badge bg-success';
+            badge.textContent = 'Photo Saved';
+          }
+          showAlert('success', data.message || ('Photo saved for ' + entityName));
+        } else {
+          showAlert('danger', data.error || 'Could not upload photo.');
+        }
+      })
+      .catch(function(err) {
+        if (spinner) spinner.classList.remove('active');
+        showAlert('danger', 'Upload error: ' + err);
+      })
+      .finally(function() {
+        input.value = '';
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

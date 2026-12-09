@@ -316,6 +316,43 @@
         display: none;
       }
     }
+
+    /* Mobile & Tablet Responsive Drawer Support (Phone Browser & Android App) */
+    #sidebarBackdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 1040;
+    }
+    #sidebarBackdrop.show {
+      display: block;
+    }
+    @media (max-width: 991.98px) {
+      #sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 1050;
+        margin-left: 0 !important;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+      }
+      #sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .topbar {
+        padding: 0 0.75rem;
+        gap: 0.5rem;
+      }
+      .main-content {
+        padding: 0.9rem;
+      }
+      .badge-session {
+        display: none;
+      }
+    }
   </style>
   {% block extra_css %}{% endblock %}
 </head>
@@ -345,6 +382,16 @@
         <li class="nav-item">
           <a href="{% url 'timetable_dashboard' %}" class="nav-link text-warning fw-bold">
             <i class="fas fa-calendar-alt text-warning"></i> School Timetable (Pink/Green)
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'mobile_photo_studio' %}" class="nav-link text-info fw-bold">
+            <i class="fas fa-camera-retro text-info"></i> Mobile Photo Studio
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'mobile_lan_connect' %}" class="nav-link">
+            <i class="fas fa-mobile-screen-button text-success"></i> Mobile Wi-Fi App (LAN)
           </a>
         </li>
       </ul>
@@ -687,6 +734,7 @@
         </li>
       </ul>
     </nav>
+    <div id="sidebarBackdrop"></div>
 
     <!-- Main Content Area -->
     <div id="content-wrapper">
@@ -715,6 +763,11 @@
         </div>
 
         <div class="d-flex align-items-center gap-2 gap-md-3">
+          <!-- Quick Mobile Photo Studio Button -->
+          <a href="{% url 'mobile_photo_studio' %}" class="btn btn-sm btn-outline-primary fw-bold d-flex align-items-center shadow-sm px-2 px-sm-3 py-1" style="border-radius: 8px;" title="Take or Upload Student &amp; Teacher Photos">
+            <i class="fas fa-camera me-sm-2"></i>
+            <span class="d-none d-md-inline">Photo Studio</span>
+          </a>
           <!-- Easy Visual 1-Click Teacher Attendance Scan Button -->
           <a href="{% url 'qr_attendance_scan' %}" class="btn btn-sm fw-bold d-flex align-items-center shadow-sm px-3 py-1 text-white border-0" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 8px;" title="Open Teacher QR Attendance Scanner">
             <i class="fas fa-qrcode fa-lg me-2"></i>
@@ -871,7 +924,16 @@
   <script src="{% static 'vendor/jquery/jquery.min.js' %}"></script>
   <script>
     $('#sidebarToggle').on('click', function() {
-      $('#sidebar').toggleClass('collapsed');
+      if (window.innerWidth < 992) {
+        $('#sidebar').toggleClass('mobile-open');
+        $('#sidebarBackdrop').toggleClass('show');
+      } else {
+        $('#sidebar').toggleClass('collapsed');
+      }
+    });
+    $('#sidebarBackdrop').on('click', function() {
+      $('#sidebar').removeClass('mobile-open');
+      $(this).removeClass('show');
     });
 
     // Background Backup Runner (No Splash Modal Freeze)

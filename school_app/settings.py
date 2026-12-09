@@ -11,6 +11,41 @@ DEBUG = True
 
 ALLOWED_HOSTS = ["*"]
 
+
+def _build_lan_csrf_trusted_origins():
+    """Dynamically trust localhost and this machine's LAN Wi-Fi/Ethernet IPs for mobile access."""
+    import socket
+
+    origins = {
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+        "http://0.0.0.0:8000",
+    }
+    try:
+        hostname = socket.gethostname()
+        for info in socket.getaddrinfo(hostname, None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith("127.") and not ip.startswith("169.254."):
+                origins.add(f"http://{ip}:8000")
+                origins.add(f"http://{ip}")
+    except Exception:
+        pass
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.2)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        if ip and not ip.startswith("127."):
+            origins.add(f"http://{ip}:8000")
+            origins.add(f"http://{ip}")
+    except Exception:
+        pass
+    return sorted(origins)
+
+
+CSRF_TRUSTED_ORIGINS = _build_lan_csrf_trusted_origins()
+
 # Application definition
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -122,11 +157,15 @@ LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"
 
 SESSION_SAVE_EVERY_REQUEST = True
-SESSION_EXPIRE_AT_BROWSER_CLOSE = True
-SESSION_COOKIE_AGE = 10800
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+SESSION_COOKIE_AGE = 604800  # 7 days (keeps mobile app & browser logged in smoothly)
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 10240
+DATA_UPLOAD_MAX_MEMORY_SIZE = 26214400  # 25 MB for mobile camera photos
+FILE_UPLOAD_MAX_MEMORY_SIZE = 26214400  # 25 MB for mobile camera photos
 
 # Django Flash Messages Bootstrap 5 Mapping
 from django.contrib.messages import constants as message_constants

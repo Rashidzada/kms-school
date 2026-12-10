@@ -19,6 +19,7 @@ class SoftwareLicenseMiddleware:
         "/favicon.ico",
         "/admin/login/",
         "/api/mobile/ping/",
+        "/mobile-connect/download-apk/",
     ]
 
     def __init__(self, get_response):

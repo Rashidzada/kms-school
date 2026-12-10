@@ -15,5 +15,17 @@ void main() {
       LanDiscoveryService.normalizeBaseUrl('192.168.1.50:8080/'),
       'http://192.168.1.50:8080',
     );
+    expect(
+      LanDiscoveryService.normalizeBaseUrl(
+        'http://192.168.100.7:8000/mobile-connect/download-apk/',
+      ),
+      'http://192.168.100.7:8000',
+    );
+    expect(
+      LanDiscoveryService.normalizeBaseUrl(
+        'http://10.52.11.63:8000/mobile-photos/',
+      ),
+      'http://10.52.11.63:8000',
+    );
   });
 }

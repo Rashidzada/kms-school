@@ -113,5 +113,26 @@ To install KMS software:
     - Displays: S#, Admission No, Student Name, Father Name, Class & Section,
       Payable Exam Fee, Paid Amount, Balance Due, and Signature block.
   * Office Printer Ready (Portrait) & 1-Click Excel Export for staff.
+
+--------------------------------------------------------------------------------
+9. MOBILE WI-FI ACCESS & ANDROID APP (SCHOOL MANAGEMENT SYSTEM — SMS)
+--------------------------------------------------------------------------------
+  * Use the full software on any Android phone connected to the SAME Wi-Fi!
+  * One-time Windows Firewall setup (if phone cannot reach the PC):
+    - Double-click 'kms_allow_mobile_firewall.bat' once and accept Administrator prompt.
+  * How to install the Android Mobile App:
+    - Option A (Over Wi-Fi — No Cable Needed):
+      Open 'Mobile Wi-Fi App (LAN)' in the sidebar (http://127.0.0.1:8000/mobile-connect/)
+      and scan the green APK Download QR code with your Android phone.
+    - Option B (Copy Directly):
+      Copy 'Mobile_App_Android\School_Management_SMS.apk' to your phone and install it.
+  * Connecting & Taking Student / Teacher Photos:
+    - Option 1 (Mobile Browser): Scan the blue Portal QR code on
+      'Mobile Wi-Fi App (LAN)' (/mobile-connect/) with your phone camera.
+    - Option 2 (Android App): Open 'School Management SMS' on your phone,
+      tap 'Scan QR Code from PC Web' and scan that EXACT SAME QR code on
+      /mobile-connect/ (or tap 'Auto-Find School PC on Wi-Fi').
+    - Log in and tap 'Photos' in the bottom bar to take photos with your mobile camera
+      or upload from gallery — photos save directly into this computer's database!
 ================================================================================
 

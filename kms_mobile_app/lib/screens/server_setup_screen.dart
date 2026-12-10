@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/lan_discovery_service.dart';
 import 'portal_webview_screen.dart';
+import 'qr_server_scan_screen.dart';
 
 class ServerSetupScreen extends StatefulWidget {
   final String? initialUrl;
@@ -79,6 +80,17 @@ class _ServerSetupScreenState extends State<ServerSetupScreen> {
             'Could not reach $normalized.\nMake sure both PC and phone are on the same Wi-Fi, kms_run.bat is running, and Windows Firewall allows port 8000.';
       });
     }
+  }
+
+  Future<void> _scanQrCode() async {
+    final scannedUrl = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => const QrServerScanScreen(),
+      ),
+    );
+    if (!mounted || scannedUrl == null || scannedUrl.isEmpty) return;
+    _urlController.text = scannedUrl;
+    await _connectToServer();
   }
 
   Future<void> _openAnyway() async {
@@ -301,6 +313,29 @@ class _ServerSetupScreenState extends State<ServerSetupScreen> {
                           ),
                           const SizedBox(height: 16),
 
+                          // 1-Tap QR Scan Button (scans the exact same QR code shown on /mobile-connect/)
+                          ElevatedButton.icon(
+                            onPressed: busy ? null : _scanQrCode,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0F766E),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            icon: const Icon(Icons.qr_code_scanner_rounded),
+                            label: const Text(
+                              'Scan QR Code from PC Web',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 10),
+
                           // Primary Connect Button
                           ElevatedButton.icon(
                             onPressed: busy ? null : _connectToServer,
@@ -450,8 +485,9 @@ class _ServerSetupScreenState extends State<ServerSetupScreen> {
                         SizedBox(height: 8),
                         Text(
                           '1. Connect this phone and the School PC to the same Wi-Fi.\n'
-                          '2. On the School PC, start the School Management software.\n'
-                          '3. If blocked by Windows Firewall, run the LAN firewall allow script once on the PC.',
+                          '2. On the School PC, start KMS via kms_run.bat and open Mobile Wi-Fi App (LAN).\n'
+                          '3. Tap "Scan QR Code from PC Web" above and scan the QR code (or tap Auto-Find).\n'
+                          '4. If blocked by Windows Firewall, run kms_allow_mobile_firewall.bat once as Administrator on the PC.',
                           style: TextStyle(
                             fontSize: 12.2,
                             color: Color(0xFF475569),

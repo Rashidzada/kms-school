@@ -5,6 +5,7 @@ A general-purpose, standalone Android Flutter companion app for the **Django Sch
 ## Features
 - **Full School Software Access**: In-app Android WebView giving full access to every feature (Dashboard, Students, Teachers, Fees, Exams, OMR Studio, Attendance, Reports) with Back/Forward/Reload controls.
 - **Direct Mobile Camera & Gallery Photo Uploads**: Native Android camera & file picker wired to all HTML file inputs — especially the **Mobile Photo Studio (`/mobile-photos/`)** for capturing Student, Teacher, and School photos and saving them directly into the PC's software & PostgreSQL database.
+- **1-Tap QR Code Connect**: Tap **Scan QR Code from PC Web** to scan the exact same QR code shown on `/mobile-connect/` and connect in 1 second.
 - **Auto-Find School PC on Wi-Fi**: One-tap Wi-Fi LAN scanner that automatically locates the School PC running on port `8000`.
 - **QR Camera Support**: Grants camera permission for Student & Teacher QR Attendance Scanner screens inside the app.
 

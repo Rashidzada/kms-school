@@ -34,7 +34,9 @@
           {% endif %}
 
           <div class="mb-3">
-            <div class="text-muted small mb-1">Primary Wi-Fi LAN Address (Enter in KMS Mobile App or Phone Browser)</div>
+            <div class="text-muted small mb-1">
+              Scan this QR code with your <strong>Phone Camera / Browser</strong> OR tap <strong>"Scan QR Code from PC"</strong> inside the <strong>School Management SMS</strong> Android App
+            </div>
             <div class="input-group justify-content-center" style="max-width: 420px; margin: 0 auto;">
               <input type="text" id="primaryLanUrl" class="form-control text-center fw-bold font-monospace bg-light" value="{{ primary_url }}" readonly>
               <button class="btn btn-outline-primary fw-bold" type="button" onclick="copyLanUrl()">
@@ -104,7 +106,7 @@
                 <li>Full School Software inside a clean mobile browser view (Students, Teachers, Fees, Exams, Attendance, Reports).</li>
                 <li>One-tap <strong>Photo Studio</strong> button at the bottom to snap Student &amp; Teacher photos directly with the phone camera or pick from gallery.</li>
                 <li>All photos save directly into this computer's KMS software &amp; PostgreSQL database automatically.</li>
-                <li><strong>Auto-Find School PC on Wi-Fi</strong> if your router changes the computer's IP address.</li>
+                <li><strong>1-Second QR Connect</strong>: Open the app and tap <strong>Scan QR Code from PC</strong> to scan the blue QR code on the left (or use <strong>Auto-Find School PC on Wi-Fi</strong>).</li>
               </ul>
             </div>
           {% else %}
@@ -112,7 +114,7 @@
               <i class="fab fa-android fa-4x text-muted mb-3"></i>
               <h6 class="fw-bold">Android APK not generated yet</h6>
               <p class="small text-muted">
-                Build the Flutter app inside <code>kms_mobile_app/</code> using <code>flutter build apk --release</code> and place the APK in <code>kms_mobile_app/release/KMS_Mobile_App.apk</code>.
+                Build the Flutter app inside <code>kms_mobile_app/</code> using <code>flutter build apk --release</code> and place the APK in <code>Mobile_App_Android/School_Management_SMS.apk</code>.
               </p>
             </div>
           {% endif %}

@@ -1,49 +1,47 @@
 ================================================================================
 KOHISAR MODEL SCHOOL & COLLEGE (KMS) — SCHOOL MANAGEMENT SYSTEM
 ================================================================================
-Release Version : v3.5 (08 December 2026 — OMR, Paper & Entry Test Edition)
-Release Date    : 08 December 2026
+Release Version : v3.7 (10 December 2026 — Fixed Startup + QR Connect for Web & Android App)
+Release Date    : 10 December 2026
 Git Branch      : main (https://github.com/Rashidzada/kms-school)
-ZIP Package     : KMS_School_Management_System_08_Dec_2026_OMR_Paper_EntryTest_v3.5.zip
+ZIP Package     : KMS_School_Management_System_10_Dec_2026_Latest.zip
 
-WHAT IS NEW IN THIS VERSION (v3.5 — 08 Dec 2026):
+WHAT IS NEW & FIXED IN THIS VERSION (v3.7 — 10 Dec 2026):
 --------------------------------------------------------------------------------
-1. OMR Bubble Sheet Studio (/omr-studio/omr-builder/)
-   - Live interactive A4/Legal/Letter OMR sheet preview with 4 corner fiducial markers
-   - 5 to 200 questions with quick presets (25, 40, 50, 75, 100, 120, 150, 200 Qs)
-   - Bubble modes: 4 Options (A-D), 5 Options (A-E), 6 Options (A-D, None & All), True/False
-   - 4 to 8 digit vertical OMR Roll Number bubble grid (0-9)
-   - Blank Writable OR Auto-Filled from Existing School Classes / Entry Test Batches
-   - Exports Vector PDF & Editable Word DOCX + saves reusable OMR templates in PostgreSQL
+1. Rock-Solid 1-Click PC Launch (Fixed kms_run.bat & kms_setup.bat)
+   - Fixed Windows CMD syntax bugs in kms_run.bat so double-clicking kms_run.bat
+     or the Desktop shortcut works smoothly every time, automatically opens
+     http://127.0.0.1:8000/ in your browser, and starts the server cleanly
+   - Automatic PostgreSQL detection across versions 14, 15, 16, 17, and 18
+   - Fast, reliable Python-based Wi-Fi LAN IP detection (init_db.py --lan-ip)
+   - Clean Windows Firewall setup via kms_setup.bat / kms_allow_mobile_firewall.bat
 
-2. Paper Builder & Auto-Fit Studio (/omr-studio/papers/)
-   - Smart Auto-Fit layout engine (1 Page Front Only / 2 Pages Front & Back, 1 or 2 Cols)
-   - 6 Exports: Paper PDF, Paper DOCX, OMR PDF, OMR DOCX, Combined Paper+OMR PDF, Answer Key PDF
-   - Subject Portions / Sections builder (e.g. English, Maths, Science, GK portions)
-   - Bulk Paste Questions, Pull / Auto-Pick Random N Questions from Data Bank, Shuffle & Clone Set B/C/D
-   - 1-Click "Generate OMR / Pack for School Students" for any Existing School Class or Test Batch
+2. 1-Tap QR Code Connect on BOTH Mobile Browser & Android App (SMS)
+   - Open 'Mobile Wi-Fi App (LAN)' in the sidebar (/mobile-connect/)
+   - Mobile Browser: Scan the blue Portal QR Code with your phone camera to open
+     the complete software directly in your mobile browser
+   - Android App (School Management SMS): Open the app and tap
+     "Scan QR Code from PC Web" to scan the EXACT SAME QR code on the web and
+     connect instantly (also supports Auto-Find School PC on Wi-Fi & manual IP)
+   - Green APK Download QR Code on /mobile-connect/ downloads
+     School_Management_SMS.apk directly over Wi-Fi (no USB cable needed)
+   - Ready-to-install APK included at:
+       * Mobile_App_Android\School_Management_SMS.apk
 
-3. Master Question Data Bank (/omr-studio/question-bank/)
-   - Multi-subject, multi-class, portion-tagged Question Bank stored in PostgreSQL
-   - Full Import & Export: Excel (.xlsx), JSON backup, Printable PDF Booklet, Word DOCX Booklet
-   - 1-Click Starter Demo Questions & 1-Click Multi-Portion Paper Generator
+3. Mobile Photo Studio (/mobile-photos/) & Full LAN Access
+   - Take Student, Teacher & Staff, and School Logo photos straight from phone
+     camera or gallery — auto-rotates EXIF and saves into PostgreSQL & media/
+   - Responsive mobile slide-out sidebar drawer & touch-friendly topbar
+   - 7-day persistent sessions & 25 MB mobile photo upload support
 
-4. Monthly Tests (Existing Students) & Entry Tests (New Students) (/omr-studio/entry-test/)
-   - Pull Existing School Students by Class/Section in 1 click (keeps School Roll No or generates fresh Roll No)
-   - Upload New Entry Test Applicants from Excel (.xlsx) for any class (e.g. Grade 6)
-   - Smart Roll Number Generator: Auto-Sequential Pattern OR Random Unique Roll Numbers (4-8 digits)
-   - Auto Hall/Room & Seat Allocation + Anti-Cheating Booklet Set Rotation (Set A/B/C/D)
-   - Testing-Agency Printable PDFs: Roll Number Slips (2/page & 1/page with QR & Photo),
-     Personalized OMR Sheets (optional Pre-Shaded Roll Grid), Combined Slip+OMR Pack,
-     and Hall-wise Invigilator Attendance & Seating Plan PDF
-
-5. Changeable School & Testing Agency Branding (/omr-studio/branding/)
-   - Auto-syncs School Name, Logo, Address & Contact from School Profile
-   - Optional overrides for Testing Agency Name, Primary/Secondary Logo, Accent Color,
-     Controller Title, Watermark, and OMR / Roll Slip Instructions
-
-6. Includes all previous Dec 8 2026 updates:
-   - Automatic Roll Number re-serialization on delete & custom per-class serial patterns
-   - Per-class Exam Date Sheets auto-synced to Roll Number Slips & A4 Landscape Date Sheets
-   - Drag-and-drop & arrow subject reordering and swapping
+4. Includes ALL Previous Features (v3.5 & v3.6):
+   - OMR Bubble Sheet Studio (/omr-studio/omr-builder/)
+   - Auto-Fit Paper Builder & 6-Format Exporter (/omr-studio/papers/)
+   - Master Question Data Bank (/omr-studio/question-bank/)
+   - Monthly & Entry Test Manager + Roll Slips + Seating Plans (/omr-studio/entry-test/)
+   - Dynamic School & Testing Agency Branding (/omr-studio/branding/)
+   - Master School & Teacher Timetable (Pink & Green Boards)
+   - Automatic Roll Number Re-Serialization, Per-Class Exam Date Sheets, Drag-and-Drop Subjects
+   - Dual Offline & Cloud Email Backups + 1-Click Restore (.sql, .xlsx, .json)
+   - Fresh 10 Dec 2026 Database Snapshots (kms_initial_data.json, kms_db_backup.sql, kms_master_data.xlsx)
 ================================================================================

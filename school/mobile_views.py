@@ -110,6 +110,7 @@ def get_local_lan_ips():
 def _find_mobile_apk_path():
     """Return absolute path to the built Android APK if present."""
     candidates = [
+        os.path.join(settings.BASE_DIR, "Mobile_App_Android", "School_Management_SMS.apk"),
         os.path.join(settings.BASE_DIR, "kms_mobile_app", "release", "School_Management_SMS.apk"),
         os.path.join(settings.BASE_DIR, "kms_mobile_app", "release", "KMS_Mobile_App.apk"),
         os.path.join(

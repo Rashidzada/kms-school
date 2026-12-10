@@ -7,6 +7,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+import '../services/lan_discovery_service.dart';
+import 'qr_server_scan_screen.dart';
 import 'server_setup_screen.dart';
 
 class PortalWebViewScreen extends StatefulWidget {
@@ -289,6 +291,40 @@ class _PortalWebViewScreenState extends State<PortalWebViewScreen> {
     _controller.loadRequest(Uri.parse(target));
   }
 
+  Future<void> _scanNewServerQr() async {
+    final scannedUrl = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => const QrServerScanScreen(),
+      ),
+    );
+    if (!mounted || scannedUrl == null || scannedUrl.isEmpty) return;
+
+    final info = await LanDiscoveryService.pingServer(
+      scannedUrl,
+      timeout: const Duration(seconds: 4),
+    );
+    if (!mounted) return;
+
+    final targetUrl = info?.url ?? scannedUrl;
+    final targetName = info?.schoolName ?? widget.schoolName;
+    if (info != null) {
+      await LanDiscoveryService.saveServer(info);
+    } else {
+      await LanDiscoveryService.saveServerUrlOnly(targetUrl);
+    }
+    if (!mounted) return;
+
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => PortalWebViewScreen(
+          baseUrl: targetUrl,
+          schoolName: targetName,
+        ),
+      ),
+      (route) => false,
+    );
+  }
+
   void _openServerMenu() {
     showModalBottomSheet<void>(
       context: context,
@@ -411,6 +447,15 @@ class _PortalWebViewScreenState extends State<PortalWebViewScreen> {
                 onTap: () {
                   Navigator.pop(ctx);
                   _navigateToPath('/teachers/attendance/scan/');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.qr_code_2_rounded, color: Color(0xFF0F766E)),
+                title: const Text('Scan School PC QR Code'),
+                subtitle: const Text('Connect instantly by scanning the web QR code'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _scanNewServerQr();
                 },
               ),
               ListTile(
@@ -614,6 +659,15 @@ class _PortalWebViewScreenState extends State<PortalWebViewScreen> {
                   ),
                   icon: const Icon(Icons.refresh_rounded),
                   label: const Text('Retry'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: _scanNewServerQr,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F766E),
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.qr_code_scanner_rounded),
+                  label: const Text('Scan PC QR Code'),
                 ),
                 OutlinedButton.icon(
                   onPressed: () {

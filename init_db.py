@@ -76,11 +76,75 @@ def sync_sequences():
         print(f"[!] Sequence synchronization note: {e}")
 
 
+def print_primary_lan_ip():
+    """Print the primary Wi-Fi/LAN IPv4 address for mobile access (falls back to 127.0.0.1)."""
+    import socket
+    import subprocess
+
+    candidates = []
+    seen = set()
+
+    if os.name == "nt":
+        try:
+            cmd = [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                (
+                    "Get-NetIPAddress -AddressFamily IPv4 | "
+                    "Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | "
+                    "ForEach-Object { \"$($_.InterfaceAlias)|$($_.IPAddress)\" }"
+                ),
+            ]
+            out = subprocess.check_output(cmd, text=True, timeout=3, stderr=subprocess.DEVNULL)
+            for line in out.splitlines():
+                if "|" not in line:
+                    continue
+                alias, ip = [p.strip() for p in line.split("|", 1)]
+                if not ip or ip in seen or ip.startswith("127.") or ip.startswith("169.254."):
+                    continue
+                lower_alias = alias.lower()
+                if any(v in lower_alias for v in ("vethernet", "wsl", "virtual", "vmware", "loopback", "docker")):
+                    continue
+                seen.add(ip)
+                is_wifi = any(w in lower_alias for w in ("wi-fi", "wifi", "wireless", "wlan"))
+                candidates.append((0 if is_wifi else 1, alias, ip))
+        except Exception:
+            pass
+
+    if not candidates:
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.settimeout(0.3)
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+            s.close()
+            if ip and not ip.startswith("127.") and not ip.startswith("169.254."):
+                candidates.append((0, "Primary", ip))
+        except Exception:
+            pass
+
+    if not candidates:
+        try:
+            for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+                ip = info[4][0]
+                if ip and ip not in seen and not ip.startswith("127.") and not ip.startswith("169.254."):
+                    seen.add(ip)
+                    candidates.append((1, "Local", ip))
+        except Exception:
+            pass
+
+    candidates.sort(key=lambda item: (item[0], item[1]))
+    print(candidates[0][2] if candidates else "127.0.0.1")
+
+
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == '--create-superuser':
         ensure_superuser()
     elif len(sys.argv) > 1 and sys.argv[1] == '--sync-sequences':
         sync_sequences()
+    elif len(sys.argv) > 1 and sys.argv[1] == '--lan-ip':
+        print_primary_lan_ip()
     else:
         check_and_create_db()
 

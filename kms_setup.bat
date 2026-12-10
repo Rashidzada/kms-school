@@ -77,9 +77,9 @@ if not exist "%PROJECT_DIR%\venv\Scripts\python.exe" (
     echo     [OK] Virtual environment already exists.
 )
 
-echo     [*] Installing/Verifying required packages [Django, psycopg, Pillow, qrcode, openpyxl]...
-"%PROJECT_DIR%\venv\Scripts\python.exe" -m pip install --upgrade pip >nul 2>&1
-"%PROJECT_DIR%\venv\Scripts\python.exe" -m pip install -r "%PROJECT_DIR%\requirements.txt"
+echo     [*] Installing/Verifying required packages [Django, psycopg2-binary, Pillow, qrcode, openpyxl]...
+"%PROJECT_DIR%\venv\Scripts\python.exe" -m pip install --upgrade pip --retries 5 --timeout 60 >nul 2>&1
+"%PROJECT_DIR%\venv\Scripts\python.exe" -m pip install --retries 10 --timeout 120 -r "%PROJECT_DIR%\requirements.txt"
 if errorlevel 1 (
     color 4F
     echo     [ERROR] Package installation failed. Check internet connection or requirements.txt.

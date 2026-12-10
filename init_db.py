@@ -7,11 +7,15 @@ import os
 
 def check_and_create_db():
     print("[*] Checking PostgreSQL server connection...")
+    pg_driver = None
     try:
-        import psycopg
+        import psycopg as pg_driver
     except ImportError:
-        print("[!] psycopg is not installed yet.")
-        sys.exit(1)
+        try:
+            import psycopg2 as pg_driver
+        except ImportError:
+            print("[!] PostgreSQL driver (psycopg2 / psycopg) is not installed yet.")
+            sys.exit(1)
 
     db_name = os.environ.get('KMS_DB_NAME', 'kms_db')
     db_user = os.environ.get('KMS_DB_USER', 'postgres')
@@ -20,14 +24,14 @@ def check_and_create_db():
     db_port = os.environ.get('KMS_DB_PORT', '5432')
 
     try:
-        conn = psycopg.connect(
+        conn = pg_driver.connect(
             dbname="postgres",
             user=db_user,
             password=db_pass,
             host=db_host,
             port=db_port,
-            autocommit=True
         )
+        conn.autocommit = True
     except Exception as e:
         print(f"\n[ERROR] Could not connect to PostgreSQL server at {db_host}:{db_port}.")
         print(f"Details: {e}")

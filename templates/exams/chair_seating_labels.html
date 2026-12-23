@@ -1,0 +1,589 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Exam Chair Seating Labels (Print & Cut){% endblock %}
+
+{% block print_header %}
+<!-- Suppress base.html generic print-header so chair labels start cleanly at top of A4 -->
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Screen preview paper sheet */
+  .labels-sheet-paper {
+    background: #fff;
+    max-width: 210mm;
+    margin: 0 auto 24px auto;
+    padding: 14px 16px 18px 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+  }
+  .sheet-class-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1.5px solid #e2e8f0;
+  }
+
+  /* Dashed scissor-cut grid (single crisp 1px dashed line between every box) */
+  .chair-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px dashed #64748b;
+    border-left: 1px dashed #64748b;
+    width: 100%;
+  }
+  .chair-grid.cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .chair-grid.cols-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .chair-grid.cols-5 {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .chair-card {
+    border-right: 1px dashed #64748b;
+    border-bottom: 1px dashed #64748b;
+    padding: 8px 6px 7px 6px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 112px;
+    background: #fff;
+    color: #111827;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    overflow: hidden;
+  }
+  .chair-grid.cols-3 .chair-card {
+    min-height: 132px;
+    padding: 11px 10px;
+  }
+  .chair-grid.cols-5 .chair-card {
+    min-height: 98px;
+    padding: 6px 4px;
+  }
+
+  /* Roll-only compact photo-matching mode (5x10 = 50 per A4) */
+  .labels-root.roll-only .chair-grid.cols-5 .chair-card {
+    min-height: 88px;
+    padding: 6px 4px;
+  }
+  .labels-root.roll-only .chair-grid.cols-4 .chair-card {
+    min-height: 98px;
+  }
+
+  .chair-class {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    color: #475569;
+    text-transform: uppercase;
+    border-bottom: 1px solid #94a3b8;
+    padding: 0 7px 2px 7px;
+    margin-bottom: 3px;
+    line-height: 1.15;
+    max-width: 96%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chair-grid.cols-3 .chair-class {
+    font-size: 0.82rem;
+  }
+  .chair-grid.cols-5 .chair-class {
+    font-size: 0.65rem;
+    letter-spacing: 0.7px;
+    padding: 0 4px 1px 4px;
+  }
+
+  .chair-roll {
+    font-size: 1.85rem;
+    font-weight: 900;
+    color: #0f172a;
+    line-height: 1.05;
+    letter-spacing: 0.4px;
+    margin: 2px 0 1px 0;
+    word-break: break-word;
+  }
+  .chair-grid.cols-3 .chair-roll {
+    font-size: 2.2rem;
+  }
+  .chair-grid.cols-5 .chair-roll {
+    font-size: 1.55rem;
+  }
+
+  .chair-roll-caption {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #64748b;
+    line-height: 1.1;
+    margin-bottom: 3px;
+  }
+  .chair-grid.cols-5 .chair-roll-caption {
+    font-size: 0.6rem;
+    margin-bottom: 2px;
+  }
+
+  .chair-student-name {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    line-height: 1.18;
+    margin-top: 2px;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+  .chair-grid.cols-3 .chair-student-name {
+    font-size: 0.9rem;
+  }
+  .chair-grid.cols-5 .chair-student-name {
+    font-size: 0.68rem;
+    line-height: 1.12;
+  }
+
+  .chair-father-name {
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: #475569;
+    text-transform: uppercase;
+    line-height: 1.15;
+    margin-top: 1px;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+  .chair-grid.cols-3 .chair-father-name {
+    font-size: 0.75rem;
+  }
+  .chair-grid.cols-5 .chair-father-name {
+    font-size: 0.58rem;
+    line-height: 1.1;
+  }
+
+  .chair-exam-tag {
+    font-size: 0.56rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-top: 3px;
+  }
+
+  /* Live visibility toggles */
+  .labels-root.hide-name .chair-student-name { display: none !important; }
+  .labels-root.hide-father .chair-father-name { display: none !important; }
+  .labels-root.hide-caption .chair-roll-caption { display: none !important; }
+  .labels-root.hide-exam-tag .chair-exam-tag { display: none !important; }
+  .labels-root.hide-print-header .print-class-strip { display: none !important; }
+
+  .print-class-strip {
+    display: none;
+  }
+
+  @media print {
+    html, body {
+      background: #fff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    #sidebar, .topbar, .no-print, .btn, .card-filters, .print-header, .alert, #sidebarBackdrop {
+      display: none !important;
+    }
+    #wrapper, #content-wrapper, .main-content {
+      display: block !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      background: #fff !important;
+    }
+    .labels-sheet-paper {
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      max-width: 100% !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .sheet-class-banner {
+      display: none !important;
+    }
+    .print-class-strip {
+      display: flex !important;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.5pt;
+      font-weight: 700;
+      color: #333;
+      text-transform: uppercase;
+      padding-bottom: 2mm;
+      margin-bottom: 1.5mm;
+    }
+    .labels-root.per-class-break .class-sheet-block:not(:last-child) {
+      page-break-after: always !important;
+      break-after: page !important;
+    }
+    .chair-grid {
+      border-top: 1px dashed #444 !important;
+      border-left: 1px dashed #444 !important;
+    }
+    .chair-card {
+      border-right: 1px dashed #444 !important;
+      border-bottom: 1px dashed #444 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      min-height: 31mm !important;
+      padding: 2mm 1.5mm !important;
+    }
+    .chair-grid.cols-3 .chair-card {
+      min-height: 40mm !important;
+      padding: 3mm 2.5mm !important;
+    }
+    .chair-grid.cols-5 .chair-card {
+      min-height: 28mm !important;
+      padding: 1.6mm 1mm !important;
+    }
+    .labels-root.roll-only .chair-grid.cols-5 .chair-card {
+      min-height: 26.5mm !important;
+      padding: 1.5mm 1mm !important;
+    }
+    .chair-class {
+      color: #222 !important;
+      border-bottom: 1px solid #666 !important;
+    }
+    .chair-roll {
+      color: #000 !important;
+    }
+    .chair-student-name {
+      color: #000 !important;
+    }
+    .chair-father-name, .chair-roll-caption {
+      color: #333 !important;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 6mm 7mm;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Top Header Bar (Screen Only) -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print">
+  <div>
+    <h3 class="fw-bold mb-0 text-dark">
+      <i class="fas fa-chair text-primary me-2"></i> Exam Chair Seating Labels
+    </h3>
+    <p class="text-muted small mb-0">
+      Print &amp; cut-out desk/chair Roll Number stickers with Student Name &amp; Father's Name for a single class or the full school.
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'roll_number_slips' %}{% if selected_exam %}?exam_id={{ selected_exam.id }}{% if selected_class %}&class_id={{ selected_class.id }}{% endif %}{% endif %}"
+       class="btn btn-outline-dark fw-bold shadow-sm">
+      <i class="fas fa-id-badge me-1"></i> Roll Number Slips
+    </a>
+    <button onclick="window.print()" class="btn btn-primary fw-bold px-4 shadow-sm" {% if not total_labels %}disabled{% endif %}>
+      <i class="fas fa-print me-1"></i> Print Chair Labels ({{ total_labels }})
+    </button>
+  </div>
+</div>
+
+<!-- Controls & Filters Panel (Screen Only) -->
+<div class="card shadow-sm border-0 mb-4 no-print card-filters">
+  <div class="card-body p-3">
+    <!-- Row 1: Student / Class Filters -->
+    <form method="get" class="row g-2 align-items-end mb-3">
+      <input type="hidden" name="mode" value="students">
+      <input type="hidden" name="cols" id="colsHiddenInput" value="{{ cols }}">
+
+      <div class="col-md-3 col-sm-6">
+        <label class="form-label small fw-bold mb-1">Examination Term</label>
+        <select name="exam_id" class="form-select form-select-sm" onchange="this.form.submit()">
+          {% for ex in exams %}
+          <option value="{{ ex.id }}" {% if selected_exam.id == ex.id %}selected{% endif %}>
+            {{ ex.name }} ({{ ex.session.name }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3 col-sm-6">
+        <label class="form-label small fw-bold mb-1">Class / Scope</label>
+        <select name="class_id" class="form-select form-select-sm fw-bold" onchange="this.form.submit()">
+          <option value="all" {% if is_all_classes and mode == 'students' %}selected{% endif %}>
+            ★ Full School (All Classes)
+          </option>
+          {% for c in classes %}
+          <option value="{{ c.id }}" {% if selected_class.id == c.id and mode == 'students' %}selected{% endif %}>
+            {{ c.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      {% if selected_class and sections %}
+      <div class="col-md-2 col-sm-6">
+        <label class="form-label small fw-bold mb-1">Section</label>
+        <select name="section_id" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">All Sections</option>
+          {% for sec in sections %}
+          <option value="{{ sec.id }}" {% if selected_section.id == sec.id %}selected{% endif %}>
+            Section {{ sec.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="col-md-3 col-sm-6">
+        <label class="form-label small fw-bold mb-1">Search Roll # / Name</label>
+        <input type="text" name="q" value="{{ student_query }}" class="form-control form-control-sm" placeholder="Optional filter...">
+      </div>
+
+      <div class="col-md-1 col-sm-6">
+        <button type="submit" class="btn btn-dark btn-sm w-100 fw-bold">
+          <i class="fas fa-filter"></i> Load
+        </button>
+      </div>
+    </form>
+
+    <!-- Row 2: Instant Live Card Layout & Content Toggles -->
+    <div class="bg-light rounded p-2 px-3 border d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <span class="small fw-bold text-dark"><i class="fas fa-th me-1 text-primary"></i> Cards / Row:</span>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Columns per row">
+          <button type="button" class="btn btn-outline-primary fw-bold col-btn {% if cols == '5' %}active{% endif %}" onclick="setGridCols('5')">
+            5 / Row <span class="d-none d-lg-inline">(Compact)</span>
+          </button>
+          <button type="button" class="btn btn-outline-primary fw-bold col-btn {% if cols == '4' %}active{% endif %}" onclick="setGridCols('4')">
+            4 / Row <span class="d-none d-lg-inline">(Recommended)</span>
+          </button>
+          <button type="button" class="btn btn-outline-primary fw-bold col-btn {% if cols == '3' %}active{% endif %}" onclick="setGridCols('3')">
+            3 / Row <span class="d-none d-lg-inline">(Large)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-3 small">
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="toggleName" checked onchange="syncLabelOptions()">
+          <label class="form-check-label fw-semibold" for="toggleName">Student Name</label>
+        </div>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="toggleFather" checked onchange="syncLabelOptions()">
+          <label class="form-check-label fw-semibold" for="toggleFather">Father Name</label>
+        </div>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="toggleCaption" checked onchange="syncLabelOptions()">
+          <label class="form-check-label fw-semibold" for="toggleCaption">"Roll No."</label>
+        </div>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="toggleExamTag" onchange="syncLabelOptions()">
+          <label class="form-check-label fw-semibold" for="toggleExamTag">Exam Name</label>
+        </div>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="toggleClassBreak" checked onchange="syncLabelOptions()">
+          <label class="form-check-label fw-semibold" for="toggleClassBreak">New Page / Class</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Custom Roll Range Generator (For Blank / Spare Seat Numbers) -->
+    <div class="mt-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="small text-muted">
+        <i class="fas fa-cut text-secondary me-1"></i>
+        Showing <strong>{{ total_labels }}</strong> chair sticker{{ total_labels|pluralize }} across <strong>{{ total_classes }}</strong> group{{ total_classes|pluralize }}.
+        Dashed borders act as scissor cut-lines.
+      </div>
+      <button class="btn btn-link btn-sm text-decoration-none fw-bold p-0" type="button" data-bs-toggle="collapse" data-bs-target="#customRangeBox">
+        <i class="fas fa-hashtag me-1"></i> Need Custom Roll Number Range (e.g. 101–150)?
+      </button>
+    </div>
+
+    <div class="collapse {% if mode == 'custom' %}show{% endif %} mt-2" id="customRangeBox">
+      <form method="get" class="row g-2 align-items-end p-2 bg-warning-subtle rounded border border-warning">
+        <input type="hidden" name="mode" value="custom">
+        <input type="hidden" name="exam_id" value="{{ selected_exam.id|default:'' }}">
+        <input type="hidden" name="cols" value="5">
+        <div class="col-md-3 col-sm-6">
+          <label class="form-label small fw-bold mb-1">Class Label</label>
+          <input type="text" name="custom_class_label" value="{{ custom_class_label }}" class="form-control form-control-sm" placeholder="e.g. CLASS 1" required>
+        </div>
+        <div class="col-md-2 col-sm-6">
+          <label class="form-label small fw-bold mb-1">Prefix (Optional)</label>
+          <input type="text" name="roll_prefix" value="{{ roll_prefix }}" class="form-control form-control-sm" placeholder="e.g. KMS-">
+        </div>
+        <div class="col-md-2 col-sm-6">
+          <label class="form-label small fw-bold mb-1">From Roll #</label>
+          <input type="number" name="range_start" value="{{ range_start }}" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-2 col-sm-6">
+          <label class="form-label small fw-bold mb-1">To Roll #</label>
+          <input type="number" name="range_end" value="{{ range_end }}" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-3 col-sm-12 d-flex gap-2">
+          <button type="submit" class="btn btn-warning text-dark btn-sm fw-bold flex-grow-1">
+            <i class="fas fa-magic me-1"></i> Generate Range
+          </button>
+          {% if mode == 'custom' %}
+          <a href="{% url 'exam_chair_labels' %}" class="btn btn-outline-dark btn-sm fw-bold">Back to Students</a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Printable Chair Seating Sheets -->
+{% if class_groups %}
+<div id="labelsRoot" class="labels-root per-class-break hide-exam-tag hide-print-header">
+  <!-- View 1: Grouped Per Class (Each Class on Its Own Page when enabled) -->
+  <div id="groupedSheetsView">
+    {% for grp in class_groups %}
+    <div class="labels-sheet-paper class-sheet-block">
+      <!-- Screen-only Class Summary Banner -->
+      <div class="sheet-class-banner no-print">
+        <div>
+          <span class="badge bg-dark me-2 fs-6">{{ grp.class_name }}</span>
+          <span class="small text-muted fw-semibold">{{ grp.count }} Chair Label{{ grp.count|pluralize }}</span>
+        </div>
+        <span class="small text-muted">
+          <i class="fas fa-cut me-1"></i> A4 Portrait • Dashed Cut Grid
+        </span>
+      </div>
+
+      <!-- Optional tiny print header strip -->
+      <div class="print-class-strip">
+        <span>{{ school_setting.name|default:"SCHOOL" }} — {{ grp.class_name }}</span>
+        <span>{% if selected_exam %}{{ selected_exam.name }}{% endif %} ({{ grp.count }} Seats)</span>
+      </div>
+
+      <!-- Chair Sticker Cut Grid -->
+      <div class="chair-grid cols-{{ cols }}">
+        {% for item in grp.labels %}
+        <div class="chair-card">
+          <div class="chair-class">{{ item.class_label }}</div>
+          <div class="chair-roll">{{ item.roll_no }}</div>
+          <div class="chair-roll-caption">Roll No.</div>
+          {% if item.student_name %}
+          <div class="chair-student-name">{{ item.student_name }}</div>
+          {% endif %}
+          {% if item.father_name %}
+          <div class="chair-father-name">{% if item.relation_prefix %}{{ item.relation_prefix }} {% endif %}{{ item.father_name }}</div>
+          {% endif %}
+          {% if selected_exam %}
+          <div class="chair-exam-tag">{{ selected_exam.name }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- View 2: Continuous Flow (All Classes Together Without Page Breaks, Saves Paper) -->
+  <div id="continuousSheetView" class="d-none">
+    <div class="labels-sheet-paper">
+      <div class="sheet-class-banner no-print">
+        <div>
+          <span class="badge bg-primary me-2 fs-6">CONTINUOUS FULL SHEET</span>
+          <span class="small text-muted fw-semibold">{{ total_labels }} Chair Labels Across {{ total_classes }} Class{{ total_classes|pluralize:"es" }}</span>
+        </div>
+        <span class="small text-muted"><i class="fas fa-leaf text-success me-1"></i> Paper-Saver Mode</span>
+      </div>
+      <div class="chair-grid cols-{{ cols }}">
+        {% for item in all_labels %}
+        <div class="chair-card">
+          <div class="chair-class">{{ item.class_label }}</div>
+          <div class="chair-roll">{{ item.roll_no }}</div>
+          <div class="chair-roll-caption">Roll No.</div>
+          {% if item.student_name %}
+          <div class="chair-student-name">{{ item.student_name }}</div>
+          {% endif %}
+          {% if item.father_name %}
+          <div class="chair-father-name">{% if item.relation_prefix %}{{ item.relation_prefix }} {% endif %}{{ item.father_name }}</div>
+          {% endif %}
+          {% if selected_exam %}
+          <div class="chair-exam-tag">{{ selected_exam.name }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-warning text-center p-5 shadow-sm border-0 no-print">
+  <i class="fas fa-chair fa-3x mb-3 text-warning d-block"></i>
+  <h5 class="fw-bold">No active students found for the selected filter</h5>
+  <p class="text-muted small mb-3">Try selecting <strong>Full School (All Classes)</strong>, clearing the search box, or using the Custom Roll Range generator above.</p>
+  <a href="{% url 'exam_chair_labels' %}" class="btn btn-primary fw-bold">
+    <i class="fas fa-sync-alt me-1"></i> Load All School Classes
+  </a>
+</div>
+{% endif %}
+
+<script>
+function setGridCols(numCols) {
+  document.querySelectorAll('.chair-grid').forEach(function(grid) {
+    grid.classList.remove('cols-3', 'cols-4', 'cols-5');
+    grid.classList.add('cols-' + numCols);
+  });
+  document.querySelectorAll('.col-btn').forEach(function(btn) {
+    btn.classList.remove('active');
+  });
+  if (event && event.currentTarget) {
+    event.currentTarget.classList.add('active');
+  }
+  var hidden = document.getElementById('colsHiddenInput');
+  if (hidden) hidden.value = numCols;
+}
+
+function syncLabelOptions() {
+  var root = document.getElementById('labelsRoot');
+  if (!root) return;
+
+  var showName = document.getElementById('toggleName').checked;
+  var showFather = document.getElementById('toggleFather').checked;
+  var showCaption = document.getElementById('toggleCaption').checked;
+  var showExamTag = document.getElementById('toggleExamTag').checked;
+  var classBreak = document.getElementById('toggleClassBreak').checked;
+
+  root.classList.toggle('hide-name', !showName);
+  root.classList.toggle('hide-father', !showFather);
+  root.classList.toggle('hide-caption', !showCaption);
+  root.classList.toggle('hide-exam-tag', !showExamTag);
+  root.classList.toggle('roll-only', !showName && !showFather);
+  root.classList.toggle('per-class-break', classBreak);
+
+  var groupedView = document.getElementById('groupedSheetsView');
+  var contView = document.getElementById('continuousSheetView');
+  if (groupedView && contView) {
+    groupedView.classList.toggle('d-none', !classBreak);
+    contView.classList.toggle('d-none', classBreak);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  {% if mode == 'custom' %}
+  document.getElementById('toggleName').checked = false;
+  document.getElementById('toggleFather').checked = false;
+  {% endif %}
+  syncLabelOptions();
+});
+</script>
+{% endblock %}

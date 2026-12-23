@@ -21,6 +21,7 @@ urlpatterns = [
     path("class-result/print/", views.print_class_result_sheet, name="print_class_result_sheet"),
     path("dmc/<int:student_id>/<int:exam_id>/", views.student_dmc, name="student_dmc"),
     path("roll-numbers/", views.roll_number_slips, name="roll_number_slips"),
+    path("chair-labels/", views.exam_chair_labels, name="exam_chair_labels"),
     path("roll-numbers/datesheet/save/", views.save_exam_datesheet, name="save_exam_datesheet"),
     path("datesheet/print/", views.print_exam_datesheet, name="print_exam_datesheet"),
     path("roll-number/<int:student_id>/", views.single_student_roll_number_slip, name="student_roll_number_slip"),

@@ -527,13 +527,13 @@ def export_subject_award_excel(request):
     if section:
         subtitle += f" (SECTION {section.name})"
 
-    ws.merge_cells("A1:F1")
+    ws.merge_cells("A1:G1")
     ws["A1"] = school_name
     ws["A1"].font = Font(name="Arial", size=14, bold=True, color="1A365D")
     ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
     ws.row_dimensions[1].height = 28
 
-    ws.merge_cells("A2:F2")
+    ws.merge_cells("A2:G2")
     ws["A2"] = subtitle
     ws["A2"].font = Font(name="Arial", size=11, bold=True, color="2B6CB0")
     ws["A2"].alignment = Alignment(horizontal="center", vertical="center")
@@ -552,7 +552,7 @@ def export_subject_award_excel(request):
             pass
 
     # Column Headers
-    headers = ["S#no", "Admission #", "NAME", "F/NAME", "T/ MARKS", "O/MARKS"]
+    headers = ["S#no", "Admission #", "NAME", "F/NAME", "T/ MARKS", "O/MARKS", "ATTENDANCE"]
     header_fill = PatternFill(start_color="2B6CB0", end_color="2B6CB0", fill_type="solid")
     header_font = Font(name="Arial", size=10, bold=True, color="FFFFFF")
     border = get_thin_border()
@@ -573,10 +573,12 @@ def export_subject_award_excel(request):
         sr = row_idx - 3
         m = existing_marks.get(s.id)
         obt_val = ""
+        att_val = ""
         if m:
             obt_val = "A" if m.is_absent else (int(m.obtained_marks) if m.obtained_marks % 1 == 0 else float(m.obtained_marks))
+            att_val = "A" if m.is_absent else "P"
 
-        row_vals = [sr, s.admission_no, s.full_name, s.father_name, total_marks, obt_val]
+        row_vals = [sr, s.admission_no, s.full_name, s.father_name, total_marks, obt_val, att_val]
         is_alt = (row_idx % 2 == 0)
 
         for col_idx, val in enumerate(row_vals, 1):
@@ -586,8 +588,10 @@ def export_subject_award_excel(request):
             if is_alt:
                 cell.fill = alt_fill
 
-            if col_idx in [1, 2, 5]:
+            if col_idx in [1, 2, 5, 7]:
                 cell.alignment = Alignment(horizontal="center", vertical="center")
+                if col_idx == 7:
+                    cell.font = Font(name="Arial", size=10, bold=True, color="000000")
             elif col_idx == 6:
                 # Obtained marks column highlighted for teachers
                 cell.alignment = Alignment(horizontal="center", vertical="center")
@@ -598,13 +602,20 @@ def export_subject_award_excel(request):
 
         ws.row_dimensions[row_idx].height = 20
 
-    # Auto column widths
-    ws.column_dimensions["A"].width = 8
-    ws.column_dimensions["B"].width = 15
-    ws.column_dimensions["C"].width = 26
-    ws.column_dimensions["D"].width = 26
-    ws.column_dimensions["E"].width = 12
-    ws.column_dimensions["F"].width = 14
+    # Auto column widths & A4 portrait single-page fit
+    ws.column_dimensions["A"].width = 7
+    ws.column_dimensions["B"].width = 14
+    ws.column_dimensions["C"].width = 24
+    ws.column_dimensions["D"].width = 24
+    ws.column_dimensions["E"].width = 11
+    ws.column_dimensions["F"].width = 12
+    ws.column_dimensions["G"].width = 14
+
+    ws.page_setup.orientation = ws.ORIENTATION_PORTRAIT
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 1
 
     output = io.BytesIO()
     wb.save(output)
@@ -701,6 +712,7 @@ def import_subject_award_excel(request):
     name_col = -1
     fname_col = -1
     obt_col = -1
+    att_col = -1
 
     for c_idx, h in enumerate(raw_headers):
         if "admission" in h:
@@ -711,6 +723,8 @@ def import_subject_award_excel(request):
             fname_col = c_idx
         elif "o/marks" in h or "obtained" in h or (c_idx == len(raw_headers) - 1 and "mark" in h):
             obt_col = c_idx
+        elif "attend" in h or h in ("att", "p/a"):
+            att_col = c_idx
 
     # Fallback column indices if standard template
     if obt_col == -1 and len(raw_headers) >= 6:
@@ -794,8 +808,14 @@ def import_subject_award_excel(request):
                     skipped_count += 1
                     continue
 
-                # Parse obtained marks
+                # Parse obtained marks (also respect Absent marked in Attendance column)
                 obt_raw = row_values[obt_col] if obt_col != -1 and obt_col < len(row_values) else None
+                att_raw = row_values[att_col] if att_col != -1 and att_col < len(row_values) else None
+                att_str = str(att_raw).strip().upper() if att_raw is not None else ""
+
+                if (obt_raw is None or str(obt_raw).strip() == "") and att_str in ["A", "ABS", "ABSENT"]:
+                    obt_raw = "A"
+
                 if obt_raw is None or str(obt_raw).strip() == "":
                     continue
 
@@ -2746,6 +2766,158 @@ def single_student_roll_number_slip(request, student_id, exam_id=None):
         "all_subjects": Subject.objects.filter(is_active=True).order_by("order", "name"),
     }
     return render(request, "exams/single_roll_number_slip.html", context)
+
+
+# ==============================================================================
+# EXAM CHAIR / DESK SEATING LABELS (PRINT & CUT-OUT STICKERS)
+# ==============================================================================
+
+@login_required
+def exam_chair_labels(request):
+    """
+    Printable Exam Chair / Desk Seating Labels (Roll No., Class, Student Name & Father's Name).
+    Supports Single Class, Section, Full School (All Classes), and Custom Roll Number Ranges
+    with dashed scissor-cut grid lines ready to print on A4 portrait and paste onto exam chairs.
+    """
+    school_setting = SchoolSetting.objects.first()
+    exams = Exam.objects.all()
+    classes = list(ClassLevel.objects.all().order_by("id"))
+
+    exam_id = request.GET.get("exam_id")
+    class_id = request.GET.get("class_id", "all")
+    section_id = request.GET.get("section_id")
+    student_query = request.GET.get("q", "").strip()
+    mode = request.GET.get("mode", "students")  # "students" or "custom"
+    cols = request.GET.get("cols", "4")
+    if cols not in ("3", "4", "5"):
+        cols = "4"
+
+    selected_exam = Exam.objects.filter(id=exam_id).first() if exam_id else exams.filter(is_active=True).first() or exams.first()
+
+    is_all_classes = (class_id == "all" or not class_id)
+    selected_class = None
+    if not is_all_classes:
+        selected_class = ClassLevel.objects.filter(id=class_id).first()
+
+    sections = Section.objects.filter(class_level=selected_class) if selected_class else []
+    selected_section = Section.objects.filter(id=section_id).first() if section_id else None
+
+    class_groups = []
+    all_labels = []
+
+    # Custom Roll Range parameters
+    custom_class_label = request.GET.get("custom_class_label", "").strip()
+    range_start_raw = request.GET.get("range_start", "").strip()
+    range_end_raw = request.GET.get("range_end", "").strip()
+    roll_prefix = request.GET.get("roll_prefix", "").strip()
+
+    if mode == "custom" and range_start_raw.isdigit() and range_end_raw.isdigit():
+        r_start = int(range_start_raw)
+        r_end = int(range_end_raw)
+        if r_end < r_start:
+            r_start, r_end = r_end, r_start
+        # Cap to 500 labels per batch to keep browser printing responsive
+        r_end = min(r_end, r_start + 499)
+        label_title = (custom_class_label or (selected_class.name if selected_class else "CLASS 1")).upper()
+        custom_labels = []
+        for num in range(r_start, r_end + 1):
+            custom_labels.append({
+                "class_label": label_title,
+                "roll_no": f"{roll_prefix}{num}",
+                "student_name": "",
+                "father_name": "",
+                "relation_prefix": "",
+                "section_name": "",
+            })
+        class_groups.append({
+            "class_name": label_title,
+            "count": len(custom_labels),
+            "labels": custom_labels,
+        })
+        all_labels = custom_labels
+    else:
+        mode = "students"
+        students_qs = Student.objects.filter(status="Active").select_related("current_class", "current_section")
+        if not is_all_classes and selected_class:
+            students_qs = students_qs.filter(current_class=selected_class)
+            if selected_section:
+                students_qs = students_qs.filter(current_section=selected_section)
+
+        if student_query:
+            students_qs = students_qs.filter(
+                Q(full_name__icontains=student_query) |
+                Q(admission_no__icontains=student_query) |
+                Q(father_name__icontains=student_query)
+            )
+
+        students = list(students_qs)
+        students.sort(key=lambda s: (s.current_class_id or 0, student_roll_sort_key(s)))
+
+        # Group by class preserving class order
+        grouped_map = {}
+        class_order = []
+        for s in students:
+            cid = s.current_class_id or 0
+            if cid not in grouped_map:
+                grouped_map[cid] = {
+                    "class_obj": s.current_class,
+                    "students": [],
+                    "section_ids": set(),
+                }
+                class_order.append(cid)
+            grouped_map[cid]["students"].append(s)
+            if s.current_section_id:
+                grouped_map[cid]["section_ids"].add(s.current_section_id)
+
+        for cid in class_order:
+            bucket = grouped_map[cid]
+            cls_name = bucket["class_obj"].name.upper() if bucket["class_obj"] else "UNASSIGNED"
+            show_sec = len(bucket["section_ids"]) > 1 or bool(selected_section)
+            grp_labels = []
+            for idx, s in enumerate(bucket["students"], start=1):
+                sec_name = s.current_section.name.upper() if s.current_section else ""
+                cls_lbl = f"{cls_name} ({sec_name})" if (show_sec and sec_name) else cls_name
+                rel = "D/O" if (s.gender or "").strip().lower() == "female" else "S/O"
+                lbl = {
+                    "class_label": cls_lbl,
+                    "roll_no": (s.admission_no or str(idx)).strip(),
+                    "student_name": (s.full_name or "").strip(),
+                    "father_name": (s.father_name or "").strip(),
+                    "relation_prefix": rel,
+                    "section_name": sec_name,
+                }
+                grp_labels.append(lbl)
+                all_labels.append(lbl)
+
+            class_groups.append({
+                "class_name": cls_name,
+                "count": len(grp_labels),
+                "labels": grp_labels,
+            })
+
+    context = {
+        "school_setting": school_setting,
+        "exams": exams,
+        "classes": classes,
+        "sections": sections,
+        "selected_exam": selected_exam,
+        "selected_class": selected_class,
+        "selected_section": selected_section,
+        "is_all_classes": is_all_classes,
+        "class_id": class_id,
+        "student_query": student_query,
+        "mode": mode,
+        "cols": cols,
+        "custom_class_label": custom_class_label or (selected_class.name.upper() if selected_class else "CLASS 1"),
+        "range_start": range_start_raw or "101",
+        "range_end": range_end_raw or "150",
+        "roll_prefix": roll_prefix,
+        "class_groups": class_groups,
+        "all_labels": all_labels,
+        "total_labels": len(all_labels),
+        "total_classes": len(class_groups),
+    }
+    return render(request, "exams/chair_seating_labels.html", context)
 
 
 # ==============================================================================

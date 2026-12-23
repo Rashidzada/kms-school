@@ -280,7 +280,7 @@
           </div>
         </div>
         <p class="text-muted small flex-grow-1">
-          Single-subject paper mark sheet for teachers with columns: <code>S#no</code>, <code>NAME</code>, <code>F/NAME</code>, <code>T/ MARKS</code>, <code>O/MARKS</code>. Download pre-filled Excel templates for Google Sheets, import completed marks, or enter marks directly online.
+          Single-subject paper mark sheet for teachers with columns: <code>S#no</code>, <code>NAME</code>, <code>F/NAME</code>, <code>T/ MARKS</code>, <code>O/MARKS</code>, and <code>ATTENDANCE</code>. Download pre-filled Excel templates for Google Sheets, import completed marks, or enter marks directly online.
         </p>
         <div class="d-flex gap-2 mt-3">
           <a href="{% url 'subject_award_sheet' %}" class="btn btn-success fw-bold flex-grow-1">
@@ -438,6 +438,31 @@
         <div class="d-flex gap-2 mt-3">
           <a href="{% url 'blank_marks_sheet' %}" class="btn btn-success fw-bold flex-grow-1">
             <i class="fas fa-print me-1"></i> Open Blank Sheet
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Exam Chair / Desk Seating Labels (Print & Cut) -->
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-top border-primary border-3">
+      <div class="card-body p-4 d-flex flex-column">
+        <div class="d-flex align-items-center mb-3">
+          <div class="bg-primary-subtle text-primary p-3 rounded-circle me-3">
+            <i class="fas fa-chair fa-2x"></i>
+          </div>
+          <div>
+            <h5 class="fw-bold mb-1 text-dark">Chair Seating Labels</h5>
+            <span class="badge bg-primary">Print &amp; Cut Desk Stickers</span>
+          </div>
+        </div>
+        <p class="text-muted small flex-grow-1">
+          Print ready-to-cut dashed grid labels for exam chairs and desks for a single class or <strong>Full School</strong>. Each card shows <strong>Class</strong>, bold <strong>Roll No.</strong>, <strong>Student Name</strong>, and small <strong>Father's Name</strong>.
+        </p>
+        <div class="d-flex gap-2 mt-3">
+          <a href="{% url 'exam_chair_labels' %}" class="btn btn-primary fw-bold flex-grow-1">
+            <i class="fas fa-cut me-1"></i> Open Chair Labels
           </a>
         </div>
       </div>

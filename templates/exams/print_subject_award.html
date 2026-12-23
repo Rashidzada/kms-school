@@ -17,67 +17,107 @@
       background: #fff;
       max-width: 900px;
       margin: 0 auto;
-      padding: 30px;
+      padding: 24px 28px;
       border: 1px solid #ddd;
       box-shadow: 0 4px 12px rgba(0,0,0,0.08);
       position: relative;
     }
     .school-title {
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 800;
       letter-spacing: 0.5px;
       text-transform: uppercase;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       color: #000;
     }
     .sheet-subtitle {
-      font-size: 1.05rem;
+      font-size: 0.98rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 15px;
+      letter-spacing: 0.4px;
+      margin-bottom: 10px;
       border-bottom: 2px solid #000;
-      padding-bottom: 6px;
+      padding-bottom: 5px;
     }
     .school-logo {
-      width: 75px;
-      height: 75px;
+      width: 68px;
+      height: 68px;
       object-fit: contain;
       border-radius: 50%;
     }
     .award-table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
       border: 2px solid #000;
-      margin-top: 10px;
+      margin-top: 8px;
     }
     .award-table th, .award-table td {
       border: 1.5px solid #000;
-      padding: 6px 10px;
-      font-size: 0.95rem;
+      padding: 5px 8px;
+      font-size: 0.9rem;
+      line-height: 1.25;
+      vertical-align: middle;
     }
     .award-table th {
       background-color: #f1f3f5;
       font-weight: 800;
       text-align: center;
       text-transform: uppercase;
+      font-size: 0.84rem;
+      white-space: nowrap;
+      padding: 6px 4px;
+    }
+    .award-table td.name-cell {
+      overflow-wrap: break-word;
+    }
+    .sheet-paper.compact-sheet .award-table th,
+    .sheet-paper.compact-sheet .award-table td {
+      padding: 3.5px 6px;
+      font-size: 0.83rem;
+      line-height: 1.2;
+    }
+    .sheet-paper.compact-sheet .award-table th {
+      font-size: 0.78rem;
+    }
+    .sheet-paper.ultra-compact-sheet .award-table th,
+    .sheet-paper.ultra-compact-sheet .award-table td {
+      padding: 2.5px 5px;
+      font-size: 0.76rem;
+      line-height: 1.15;
+    }
+    .sheet-paper.ultra-compact-sheet .award-table th {
+      font-size: 0.72rem;
     }
     .signature-row {
-      margin-top: 40px;
-      padding-top: 10px;
+      margin-top: 26px;
+      padding-top: 6px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .sheet-paper.compact-sheet .signature-row,
+    .sheet-paper.ultra-compact-sheet .signature-row {
+      margin-top: 16px;
     }
     .sig-line {
       border-top: 1.5px solid #000;
-      margin-top: 45px;
+      margin-top: 34px;
+      padding-top: 3px;
       text-align: center;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+    }
+    .sheet-paper.compact-sheet .sig-line,
+    .sheet-paper.ultra-compact-sheet .sig-line {
+      margin-top: 24px;
+      font-size: 0.82rem;
     }
 
     @media print {
       body {
         background: #fff !important;
         padding: 0 !important;
+        margin: 0 !important;
       }
       .no-print {
         display: none !important;
@@ -85,7 +125,7 @@
       .sheet-paper {
         border: none !important;
         box-shadow: none !important;
-        padding: 10mm 12mm !important;
+        padding: 2mm 4mm !important;
         max-width: 100% !important;
         width: 100% !important;
       }
@@ -94,9 +134,13 @@
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
+      .award-table tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
       @page {
         size: A4 portrait;
-        margin: 8mm;
+        margin: 6mm 8mm;
       }
     }
   </style>
@@ -122,9 +166,9 @@
 </div>
 
 <!-- Printable Paper Layout matching Image 2 -->
-<div class="sheet-paper">
+<div class="sheet-paper{% if student_rows|length > 35 %} ultra-compact-sheet{% elif student_rows|length > 26 %} compact-sheet{% endif %}">
   <!-- Header matching Image 2 -->
-  <div class="row align-items-center mb-2">
+  <div class="row align-items-center mb-2 g-2">
     <div class="col-auto text-center ps-2">
       {% if school_setting.logo %}
         <img src="{{ school_setting.logo.url }}" alt="Logo" class="school-logo">
@@ -132,7 +176,7 @@
         <img src="{% static 'dist/img/logo.png' %}" alt="Logo" class="school-logo">
       {% endif %}
     </div>
-    <div class="col-10 text-center">
+    <div class="col text-center">
       <h3 class="school-title">{{ school_setting.name|upper }}</h3>
       <div class="sheet-subtitle">
         LIST FOR <span style="text-decoration: underline; font-weight:800;">&nbsp;{{ subject.name|upper }}&nbsp;</span> PAPER CLASS <span style="text-decoration: underline; font-weight:800;">&nbsp;{{ class_level.name|upper }}{% if section %} (SEC {{ section.name }}){% endif %}&nbsp;</span> &nbsp; {{ exam.name|upper }}
@@ -140,23 +184,24 @@
     </div>
   </div>
 
-  <!-- Table matching Image 2 Columns -->
+  <!-- Table matching Image 2 Columns + Paper Attendance Column -->
   <table class="award-table">
     <thead>
       <tr>
-        <th style="width: 55px;">S#no</th>
-        <th>NAME</th>
-        <th>F/NAME</th>
-        <th style="width: 100px;">T/ MARKS</th>
-        <th style="width: 110px;">O/MARKS</th>
+        <th style="width: 7%;">S#NO</th>
+        <th style="width: 28%;">NAME</th>
+        <th style="width: 26%;">F/NAME</th>
+        <th style="width: 12%;">T/ MARKS</th>
+        <th style="width: 13%;">O/MARKS</th>
+        <th style="width: 14%;">ATTENDANCE</th>
       </tr>
     </thead>
     <tbody>
       {% for row in student_rows %}
       <tr>
         <td class="text-center fw-bold">{{ row.sr_no }}</td>
-        <td class="fw-bold">{{ row.student.full_name|upper }}</td>
-        <td>{{ row.student.father_name|upper }}</td>
+        <td class="fw-bold name-cell">{{ row.student.full_name|upper }}</td>
+        <td class="name-cell">{{ row.student.father_name|upper }}</td>
         <td class="text-center fw-bold">{{ row.total_marks }}</td>
         <td class="text-center fw-bold">
           {% if row.is_absent %}
@@ -165,10 +210,17 @@
             {{ row.obtained_marks }}
           {% endif %}
         </td>
+        <td class="text-center fw-bold">
+          {% if row.is_absent %}
+            A
+          {% elif row.obtained_marks != "" %}
+            P
+          {% endif %}
+        </td>
       </tr>
       {% empty %}
       <tr>
-        <td colspan="5" class="text-center py-4">No student records found.</td>
+        <td colspan="6" class="text-center py-4">No student records found.</td>
       </tr>
       {% endfor %}
     </tbody>

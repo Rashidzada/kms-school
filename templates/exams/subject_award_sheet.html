@@ -144,7 +144,7 @@
               <th class="text-start">F/NAME</th>
               <th style="width: 120px;">T/ MARKS</th>
               <th style="width: 160px;" class="bg-warning-subtle">O/MARKS</th>
-              <th style="width: 110px;">Status</th>
+              <th style="width: 130px;">Attendance / Status</th>
             </tr>
           </thead>
           <tbody>
@@ -183,9 +183,9 @@
               </td>
               <td>
                 {% if row.is_absent %}
-                  <span class="badge bg-danger">Absent</span>
+                  <span class="badge bg-danger">Absent (A)</span>
                 {% elif row.obtained_marks != "" %}
-                  <span class="badge bg-success">Recorded</span>
+                  <span class="badge bg-success">Present (P)</span>
                 {% else %}
                   <span class="badge bg-light text-muted border">Pending</span>
                 {% endif %}

@@ -9,8 +9,9 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -26,11 +27,24 @@ from students.models import Student
 from students.roll_utils import ensure_class_roll_pattern, student_roll_sort_key
 
 from .forms import ClassSubjectForm, ExamForm, SubjectForm
+from .junior_paper_defaults import (
+    CLIPART_LIBRARY,
+    CLIPART_SVG_MAP,
+    JUNIOR_CLASSES,
+    get_default_papers_for_class,
+)
+from .junior_paper_export import (
+    build_junior_papers_docx,
+    build_junior_papers_pdf,
+    prepare_inline_entries_for_pdf,
+)
 from .models import (
     ClassSubject,
     Exam,
     ExamDateSheet,
     ExamMark,
+    JuniorExamPaper,
+    JuniorPaperImage,
     Subject,
     calculate_grade,
     get_position_suffix,
@@ -2918,6 +2932,623 @@ def exam_chair_labels(request):
         "total_classes": len(class_groups),
     }
     return render(request, "exams/chair_seating_labels.html", context)
+
+
+# ==============================================================================
+# KG & NURSERY EDITABLE EXAM PAPERS (3 PAPERS PER EXAM WITH IMAGES & 1-PAGE PRINT)
+# ==============================================================================
+
+def _ensure_default_junior_papers(exam, class_code, school_setting):
+    """
+    Auto-creates the 3 default papers (Mathematics, English, Urdu) for a given
+    Exam + Junior Class (KG or NUR) if none exist yet.
+    """
+    if not exam:
+        return []
+    existing = list(JuniorExamPaper.objects.filter(exam=exam, class_code=class_code).order_by("order", "id"))
+    if existing:
+        return existing
+
+    cls_meta = next((c for c in JUNIOR_CLASSES if c["code"] == class_code), JUNIOR_CLASSES[0])
+    school_name = school_setting.name if (school_setting and school_setting.name) else "KOHISAR MODEL SCHOOL & COLLEGE QALAGAY SWAT"
+    defaults = get_default_papers_for_class(exam.name, school_name, class_code=class_code)
+
+    created = []
+    for item in defaults:
+        paper, _ = JuniorExamPaper.objects.get_or_create(
+            exam=exam,
+            class_code=class_code,
+            paper_key=item["paper_key"],
+            defaults={
+                "class_display": cls_meta["display"],
+                "subject_name": item["subject_name"],
+                "direction": item["direction"],
+                "school_header": item["school_header"],
+                "paper_subtitle": item["paper_subtitle"],
+                "time_allowed": item["time_allowed"],
+                "total_marks": item["total_marks"],
+                "footer_text": item["footer_text"],
+                "show_logo": item["show_logo"],
+                "questions_json": item["questions_json"],
+                "order": item["order"],
+            },
+        )
+        created.append(paper)
+    return created
+
+
+def _serialize_junior_paper(paper):
+    return {
+        "id": paper.id,
+        "exam_id": paper.exam_id,
+        "class_code": paper.class_code,
+        "class_display": paper.class_display,
+        "paper_key": paper.paper_key,
+        "subject_name": paper.subject_name,
+        "direction": paper.direction,
+        "school_header": paper.school_header,
+        "paper_subtitle": paper.paper_subtitle,
+        "time_allowed": paper.time_allowed,
+        "total_marks": paper.total_marks,
+        "footer_text": paper.footer_text,
+        "show_logo": paper.show_logo,
+        "questions": paper.questions_json or [],
+        "order": paper.order,
+    }
+
+
+@login_required
+def junior_exam_papers(request):
+    """
+    Main Editable Exam Paper Studio for Class K-G & Class Nursery.
+    Provides 3 ready-to-edit papers per exam (Mathematics, English, Urdu),
+    supports uploading/inserting images from the system or built-in clipart,
+    live A4 preview, and single-page printing with school logo.
+    """
+    school_setting = SchoolSetting.objects.first()
+    exams = list(Exam.objects.all())
+
+    exam_id = request.GET.get("exam_id")
+    class_code = request.GET.get("class_code", "KG").upper()
+    if class_code not in ("KG", "NUR"):
+        class_code = "KG"
+    paper_id = request.GET.get("paper_id")
+
+    selected_exam = (
+        Exam.objects.filter(id=exam_id).first()
+        if exam_id
+        else (Exam.objects.filter(is_active=True).first() or (exams[0] if exams else None))
+    )
+
+    papers = _ensure_default_junior_papers(selected_exam, class_code, school_setting) if selected_exam else []
+    selected_paper = None
+    if paper_id and papers:
+        selected_paper = next((p for p in papers if str(p.id) == str(paper_id)), None)
+    if not selected_paper and papers:
+        selected_paper = papers[0]
+
+    uploaded_images = [
+        {"id": img.id, "title": img.title or os.path.basename(img.image.name), "url": img.image.url}
+        for img in JuniorPaperImage.objects.all()[:100]
+    ]
+
+    logo_url = school_setting.logo.url if (school_setting and school_setting.logo) else "/static/dist/img/logo.png"
+
+    # Match active students for this junior class (for Bulk Print / PDF / DOCX with student names & roll numbers)
+    student_class_id = request.GET.get("student_class_id")
+    section_id = request.GET.get("section_id")
+    matched_class, matched_students = _resolve_junior_students(class_code, student_class_id=student_class_id, section_id=section_id)
+    all_class_levels = list(ClassLevel.objects.all().order_by("id"))
+    matched_sections = list(Section.objects.filter(class_level=matched_class)) if matched_class else []
+
+    context = {
+        "school_setting": school_setting,
+        "logo_url": logo_url,
+        "exams": exams,
+        "selected_exam": selected_exam,
+        "junior_classes": JUNIOR_CLASSES,
+        "class_code": class_code,
+        "class_meta": next((c for c in JUNIOR_CLASSES if c["code"] == class_code), JUNIOR_CLASSES[0]),
+        "papers": papers,
+        "selected_paper": selected_paper,
+        "selected_paper_json": json.dumps(_serialize_junior_paper(selected_paper)) if selected_paper else "null",
+        "clipart_library_json": json.dumps(CLIPART_LIBRARY),
+        "uploaded_images_json": json.dumps(uploaded_images),
+        "all_class_levels": all_class_levels,
+        "matched_class": matched_class,
+        "matched_sections": matched_sections,
+        "selected_section_id": section_id or "",
+        "matched_student_count": len(matched_students),
+    }
+    return render(request, "exams/junior_exam_papers.html", context)
+
+
+@login_required
+def save_junior_exam_paper(request):
+    """
+    JSON POST endpoint to save edits to a KG / Nursery exam paper.
+    """
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except Exception:
+        return JsonResponse({"ok": False, "error": "Invalid JSON payload"}, status=400)
+
+    paper_id = payload.get("id")
+    paper = get_object_or_404(JuniorExamPaper, id=paper_id)
+
+    paper.subject_name = str(payload.get("subject_name", paper.subject_name)).strip()[:100] or paper.subject_name
+    paper.class_display = str(payload.get("class_display", paper.class_display)).strip()[:50] or paper.class_display
+    direction = str(payload.get("direction", paper.direction)).strip().lower()
+    if direction in ("ltr", "rtl"):
+        paper.direction = direction
+    paper.school_header = str(payload.get("school_header", paper.school_header)).strip()[:255]
+    paper.paper_subtitle = str(payload.get("paper_subtitle", paper.paper_subtitle)).strip()[:255]
+    paper.time_allowed = str(payload.get("time_allowed", paper.time_allowed)).strip()[:60]
+    try:
+        paper.total_marks = max(1, min(1000, int(payload.get("total_marks", paper.total_marks))))
+    except (ValueError, TypeError):
+        pass
+    paper.footer_text = str(payload.get("footer_text", paper.footer_text)).strip()[:120]
+    paper.show_logo = bool(payload.get("show_logo", True))
+
+    questions = payload.get("questions")
+    if isinstance(questions, list):
+        paper.questions_json = questions
+
+    paper.save()
+    return JsonResponse({"ok": True, "paper": _serialize_junior_paper(paper)})
+
+
+@login_required
+def create_junior_exam_paper(request):
+    """
+    Adds a new custom editable paper for the selected Exam + KG/Nursery class.
+    """
+    if request.method != "POST":
+        return redirect("junior_exam_papers")
+
+    exam_id = request.POST.get("exam_id")
+    class_code = request.POST.get("class_code", "KG").upper()
+    if class_code not in ("KG", "NUR"):
+        class_code = "KG"
+    subject_name = request.POST.get("subject_name", "").strip()
+    direction = request.POST.get("direction", "ltr").strip().lower()
+    if direction not in ("ltr", "rtl"):
+        direction = "ltr"
+
+    exam = get_object_or_404(Exam, id=exam_id)
+    school_setting = SchoolSetting.objects.first()
+    cls_meta = next((c for c in JUNIOR_CLASSES if c["code"] == class_code), JUNIOR_CLASSES[0])
+
+    if not subject_name:
+        messages.error(request, "Please enter a paper / subject name.")
+        return redirect(f"{reverse('junior_exam_papers')}?exam_id={exam.id}&class_code={class_code}")
+
+    base_slug = re.sub(r"[^a-z0-9]+", "_", subject_name.lower()).strip("_") or "paper"
+    paper_key = base_slug[:40]
+    suffix = 2
+    while JuniorExamPaper.objects.filter(exam=exam, class_code=class_code, paper_key=paper_key).exists():
+        paper_key = f"{base_slug[:35]}_{suffix}"
+        suffix += 1
+
+    next_order = (JuniorExamPaper.objects.filter(exam=exam, class_code=class_code).count()) + 1
+    school_en = (school_setting.name if (school_setting and school_setting.name) else "KOHISAR MODEL SCHOOL & COLLEGE QALAGAY SWAT").upper()
+    school_header = "کوہسار ماڈل سکول اینڈ کالج قلاگے سوات" if direction == "rtl" else school_en
+    subtitle = (
+        f"پرچہ {subject_name} برائے جماعت {cls_meta['urdu_display']} {exam.name}"
+        if direction == "rtl"
+        else f"Paper {subject_name} For Class {cls_meta['display']} {exam.name}"
+    )
+
+    starter_q = [
+        {
+            "id": "q1",
+            "type": "text",
+            "label": "سوال: (1)" if direction == "rtl" else "Q:1",
+            "prompt": "خالی جگہیں پر کریں؟" if direction == "rtl" else "Write the answers below?",
+            "marks": 50,
+            "columns": 1,
+            "font_size": "normal",
+            "body": "1) ______________________________\n2) ______________________________\n3) ______________________________",
+        }
+    ]
+
+    paper = JuniorExamPaper.objects.create(
+        exam=exam,
+        class_code=class_code,
+        class_display=cls_meta["display"],
+        paper_key=paper_key,
+        subject_name=subject_name[:100],
+        direction=direction,
+        school_header=school_header,
+        paper_subtitle=subtitle,
+        time_allowed="1 گھنٹہ" if direction == "rtl" else "1 Hours",
+        total_marks=100,
+        footer_text="" if direction == "rtl" else "(GOOD LUCK)",
+        show_logo=True,
+        questions_json=starter_q,
+        order=next_order,
+    )
+    messages.success(request, f"Created new editable paper '{paper.subject_name}' for {cls_meta['label']}.")
+    return redirect(f"{reverse('junior_exam_papers')}?exam_id={exam.id}&class_code={class_code}&paper_id={paper.id}")
+
+
+@login_required
+def delete_junior_exam_paper(request, paper_id):
+    if request.method != "POST":
+        return redirect("junior_exam_papers")
+    paper = get_object_or_404(JuniorExamPaper, id=paper_id)
+    exam_id = paper.exam_id
+    class_code = paper.class_code
+    name = paper.subject_name
+    if JuniorExamPaper.objects.filter(exam_id=exam_id, class_code=class_code).count() <= 1:
+        messages.warning(request, "At least one paper must remain for this class.")
+        return redirect(f"{reverse('junior_exam_papers')}?exam_id={exam_id}&class_code={class_code}&paper_id={paper.id}")
+    paper.delete()
+    messages.success(request, f"Deleted paper '{name}'.")
+    return redirect(f"{reverse('junior_exam_papers')}?exam_id={exam_id}&class_code={class_code}")
+
+
+@login_required
+def reset_junior_exam_paper(request, paper_id):
+    if request.method != "POST":
+        return redirect("junior_exam_papers")
+    paper = get_object_or_404(JuniorExamPaper, id=paper_id)
+    school_setting = SchoolSetting.objects.first()
+    school_name = school_setting.name if (school_setting and school_setting.name) else "KOHISAR MODEL SCHOOL & COLLEGE QALAGAY SWAT"
+    defaults = get_default_papers_for_class(paper.exam.name, school_name, class_code=paper.class_code)
+    match = next((d for d in defaults if d["paper_key"] == paper.paper_key), None)
+    if match:
+        paper.subject_name = match["subject_name"]
+        paper.direction = match["direction"]
+        paper.school_header = match["school_header"]
+        paper.paper_subtitle = match["paper_subtitle"]
+        paper.time_allowed = match["time_allowed"]
+        paper.total_marks = match["total_marks"]
+        paper.footer_text = match["footer_text"]
+        paper.show_logo = match["show_logo"]
+        paper.questions_json = match["questions_json"]
+        paper.save()
+        messages.success(request, f"Reset '{paper.subject_name}' to default school template.")
+    else:
+        messages.info(request, "Custom paper has no built-in default template to reset.")
+    return redirect(f"{reverse('junior_exam_papers')}?exam_id={paper.exam_id}&class_code={paper.class_code}&paper_id={paper.id}")
+
+
+@login_required
+def copy_junior_exam_papers(request):
+    """
+    Copies all papers from a source Exam + Class into the target Exam + Class.
+    Makes creating next term's papers or syncing KG <-> Nursery instant.
+    """
+    if request.method != "POST":
+        return redirect("junior_exam_papers")
+
+    source_exam_id = request.POST.get("source_exam_id")
+    source_class = request.POST.get("source_class", "KG").upper()
+    target_exam_id = request.POST.get("target_exam_id")
+    target_class = request.POST.get("target_class", "KG").upper()
+
+    source_exam = get_object_or_404(Exam, id=source_exam_id)
+    target_exam = get_object_or_404(Exam, id=target_exam_id)
+    if source_class not in ("KG", "NUR"):
+        source_class = "KG"
+    if target_class not in ("KG", "NUR"):
+        target_class = "KG"
+
+    source_papers = list(JuniorExamPaper.objects.filter(exam=source_exam, class_code=source_class).order_by("order", "id"))
+    if not source_papers:
+        messages.warning(request, "No papers found in the selected source exam/class to copy.")
+        return redirect(f"{reverse('junior_exam_papers')}?exam_id={target_exam.id}&class_code={target_class}")
+
+    cls_meta = next((c for c in JUNIOR_CLASSES if c["code"] == target_class), JUNIOR_CLASSES[0])
+    copied = 0
+    for sp in source_papers:
+        subtitle = (
+            f"پرچہ {sp.subject_name.split('(')[0].strip()} برائے جماعت {cls_meta['urdu_display']} {target_exam.name}"
+            if sp.direction == "rtl"
+            else f"Paper {sp.subject_name} For Class {cls_meta['display']} {target_exam.name}"
+        )
+        JuniorExamPaper.objects.update_or_create(
+            exam=target_exam,
+            class_code=target_class,
+            paper_key=sp.paper_key,
+            defaults={
+                "class_display": cls_meta["display"],
+                "subject_name": sp.subject_name,
+                "direction": sp.direction,
+                "school_header": sp.school_header,
+                "paper_subtitle": subtitle,
+                "time_allowed": sp.time_allowed,
+                "total_marks": sp.total_marks,
+                "footer_text": sp.footer_text,
+                "show_logo": sp.show_logo,
+                "questions_json": sp.questions_json,
+                "order": sp.order,
+            },
+        )
+        copied += 1
+
+    messages.success(request, f"Copied {copied} paper(s) into {cls_meta['label']} — {target_exam.name}.")
+    return redirect(f"{reverse('junior_exam_papers')}?exam_id={target_exam.id}&class_code={target_class}")
+
+
+@login_required
+def upload_junior_paper_image(request):
+    """
+    Uploads an image from the user's computer into the reusable JuniorPaperImage library.
+    Returns JSON with image URL so it can be embedded directly into any worksheet question.
+    """
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+
+    img_file = request.FILES.get("image")
+    title = request.POST.get("title", "").strip()[:120]
+    if not img_file:
+        return JsonResponse({"ok": False, "error": "Please select an image file."}, status=400)
+
+    ext = os.path.splitext(img_file.name)[1].lower()
+    if ext not in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"):
+        return JsonResponse({"ok": False, "error": "Unsupported image format. Use PNG, JPG, GIF, WEBP, or SVG."}, status=400)
+
+    if not title:
+        title = os.path.splitext(img_file.name)[0][:120]
+
+    obj = JuniorPaperImage.objects.create(title=title, image=img_file)
+    return JsonResponse({
+        "ok": True,
+        "image": {
+            "id": obj.id,
+            "title": obj.title,
+            "url": obj.image.url,
+        },
+    })
+
+
+@login_required
+def delete_junior_paper_image(request, image_id):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+    obj = get_object_or_404(JuniorPaperImage, id=image_id)
+    try:
+        if obj.image:
+            obj.image.delete(save=False)
+    except Exception:
+        pass
+    obj.delete()
+    return JsonResponse({"ok": True})
+
+
+def _resolve_junior_class_level(class_code, student_class_id=None):
+    """
+    Finds the database ClassLevel corresponding to KG (Prep / K-G / KG) or NUR (Nursery),
+    or honors an explicit `student_class_id` override.
+    """
+    if student_class_id:
+        explicit = ClassLevel.objects.filter(id=student_class_id).first()
+        if explicit:
+            return explicit
+
+    all_classes = list(ClassLevel.objects.all().order_by("id"))
+    if class_code == "NUR":
+        for c in all_classes:
+            if any(k in c.name.lower() for k in ("nursery", "nur")):
+                return c
+    else:
+        for c in all_classes:
+            nm = c.name.lower().replace(".", "").replace("-", "").strip()
+            if nm in ("kg", "prep", "k g", "kindergarten") or "kg" in nm or "prep" in nm:
+                return c
+    return all_classes[0] if all_classes else None
+
+
+def _resolve_junior_students(class_code, student_class_id=None, section_id=None):
+    """Returns (matched_class_level, sorted_active_students_list)."""
+    matched_class = _resolve_junior_class_level(class_code, student_class_id=student_class_id)
+    if not matched_class:
+        return None, []
+    qs = Student.objects.filter(current_class=matched_class, status="Active").select_related("current_section")
+    if section_id:
+        qs = qs.filter(current_section_id=section_id)
+    students = list(qs)
+    students.sort(key=lambda s: student_roll_sort_key(s))
+    return matched_class, students
+
+
+def _build_junior_export_entries(request, school_setting):
+    """
+    Shared resolver for Print, PDF, and DOCX exports.
+    Builds `page_entries` = [{"paper": dict, "student": dict|None}, ...] for either:
+      - Blank mode (`with_names=0`): 1 blank sheet per paper
+      - Bulk Student mode (`with_names=1`): 1 personalized page per student with Name, Father Name & Roll No.
+    """
+    paper_id = request.GET.get("paper_id")
+    exam_id = request.GET.get("exam_id")
+    class_code = request.GET.get("class_code", "KG").upper()
+    with_names = request.GET.get("with_names", "0") in ("1", "true", "yes")
+    student_class_id = request.GET.get("student_class_id") or None
+    section_id = request.GET.get("section_id") or None
+
+    papers = []
+    if paper_id:
+        p = get_object_or_404(JuniorExamPaper, id=paper_id)
+        papers = [p]
+        class_code = p.class_code
+        exam_id = str(p.exam_id)
+    elif exam_id:
+        exam = get_object_or_404(Exam, id=exam_id)
+        if class_code == "ALL":
+            papers = (
+                _ensure_default_junior_papers(exam, "KG", school_setting)
+                + _ensure_default_junior_papers(exam, "NUR", school_setting)
+            )
+        else:
+            if class_code not in ("KG", "NUR"):
+                class_code = "KG"
+            papers = _ensure_default_junior_papers(exam, class_code, school_setting)
+
+    page_entries = []
+    matched_class_label = ""
+    student_count = 0
+
+    if with_names:
+        students_cache = {}
+        for p in papers:
+            # If user passed explicit student_class_id for single class, use it; for ALL use each paper's class_code
+            eff_cls_id = student_class_id if (class_code != "ALL") else None
+            eff_sec_id = section_id if (class_code != "ALL") else None
+            cache_key = (p.class_code, eff_cls_id, eff_sec_id)
+            if cache_key not in students_cache:
+                students_cache[cache_key] = _resolve_junior_students(
+                    p.class_code, student_class_id=eff_cls_id, section_id=eff_sec_id
+                )
+            m_cls, m_students = students_cache[cache_key]
+            if m_cls and not matched_class_label:
+                matched_class_label = m_cls.name
+            student_count = max(student_count, len(m_students))
+            p_ser = _serialize_junior_paper(p)
+            if m_students:
+                for idx, s in enumerate(m_students, start=1):
+                    page_entries.append({
+                        "paper": p_ser,
+                        "student": {
+                            "full_name": s.full_name or "",
+                            "father_name": s.father_name or "",
+                            "roll_no": (s.admission_no or str(idx)).strip(),
+                        },
+                    })
+            else:
+                page_entries.append({"paper": p_ser, "student": None})
+    else:
+        for p in papers:
+            page_entries.append({"paper": _serialize_junior_paper(p), "student": None})
+
+    return {
+        "papers": papers,
+        "page_entries": page_entries,
+        "with_names": with_names,
+        "paper_id": paper_id or "",
+        "exam_id": exam_id or "",
+        "class_code": class_code,
+        "student_class_id": student_class_id or "",
+        "section_id": section_id or "",
+        "matched_class_label": matched_class_label,
+        "student_count": student_count,
+    }
+
+
+def _build_junior_export_filename(meta, ext):
+    papers = meta["papers"]
+    mode_tag = "With_Student_Names" if meta["with_names"] else "Blank"
+    if len(papers) == 1:
+        p = papers[0]
+        base = f"{p.class_display}_{p.subject_name}_{mode_tag}"
+    else:
+        base = f"{meta['class_code']}_Exam_Papers_{mode_tag}"
+    safe = re.sub(r"[^A-Za-z0-9_-]+", "_", base).strip("_") or "Junior_Exam_Paper"
+    return f"{safe}.{ext}"
+
+
+@login_required
+def print_junior_exam_papers(request):
+    """
+    Dedicated clean A4 single-page-per-paper print & preview sheet for KG & Nursery exam worksheets.
+    Supports both Blank (without names) and Bulk Pre-Filled Students (with Name, Father Name & Roll No),
+    plus direct buttons to download/preview PDF and editable Word (.docx).
+    """
+    school_setting = SchoolSetting.objects.first()
+    logo_url = school_setting.logo.url if (school_setting and school_setting.logo) else "/static/dist/img/logo.png"
+    meta = _build_junior_export_entries(request, school_setting)
+
+    # Build shared query string for PDF / DOCX / Mode toggle links
+    qs_parts = []
+    if meta["paper_id"]:
+        qs_parts.append(f"paper_id={meta['paper_id']}")
+    else:
+        if meta["exam_id"]:
+            qs_parts.append(f"exam_id={meta['exam_id']}")
+        qs_parts.append(f"class_code={meta['class_code']}")
+    if meta["student_class_id"]:
+        qs_parts.append(f"student_class_id={meta['student_class_id']}")
+    if meta["section_id"]:
+        qs_parts.append(f"section_id={meta['section_id']}")
+    base_qs = "&".join(qs_parts)
+
+    context = {
+        "school_setting": school_setting,
+        "logo_url": logo_url,
+        "papers": meta["papers"],
+        "page_entries_json": json.dumps(meta["page_entries"]),
+        "total_pages": len(meta["page_entries"]),
+        "with_names": meta["with_names"],
+        "matched_class_label": meta["matched_class_label"],
+        "student_count": meta["student_count"],
+        "base_qs": base_qs,
+        "clipart_svg_map_json": json.dumps(CLIPART_SVG_MAP),
+    }
+    return render(request, "exams/print_junior_papers.html", context)
+
+
+@login_required
+def download_junior_exam_paper_pdf(request):
+    """
+    Generates a pixel-perfect printable PDF (for in-browser PDF preview or direct file download)
+    for Blank or Bulk Pre-Filled KG & Nursery exam papers (1 A4 page per paper/student).
+    """
+    school_setting = SchoolSetting.objects.first()
+    logo_url = school_setting.logo.url if (school_setting and school_setting.logo) else "/static/dist/img/logo.png"
+    meta = _build_junior_export_entries(request, school_setting)
+
+    if not meta["page_entries"]:
+        return HttpResponse("No papers found to export.", status=404)
+
+    logo_data_uri, inlined_entries = prepare_inline_entries_for_pdf(meta["page_entries"], logo_url=logo_url)
+
+    standalone_html = render_to_string(
+        "exams/print_junior_papers_pdf.html",
+        {
+            "logo_data_uri": logo_data_uri,
+            "page_entries_json": json.dumps(inlined_entries),
+            "clipart_svg_map_json": json.dumps(CLIPART_SVG_MAP),
+        },
+    )
+
+    try:
+        pdf_bytes = build_junior_papers_pdf(standalone_html)
+    except Exception as exc:
+        return HttpResponse(f"Could not generate PDF: {exc}", status=500, content_type="text/plain")
+
+    filename = _build_junior_export_filename(meta, "pdf")
+    is_inline = request.GET.get("inline", "0") in ("1", "true", "yes")
+    disp = "inline" if is_inline else "attachment"
+    response = HttpResponse(pdf_bytes, content_type="application/pdf")
+    response["Content-Disposition"] = f'{disp}; filename="{filename}"'
+    return response
+
+
+@login_required
+def download_junior_exam_paper_docx(request):
+    """
+    Generates an editable Microsoft Word (.docx) file for Blank or Bulk Pre-Filled
+    KG & Nursery exam papers (including logo, tables/grids, Urdu RTL, and embedded images).
+    """
+    school_setting = SchoolSetting.objects.first()
+    logo_url = school_setting.logo.url if (school_setting and school_setting.logo) else "/static/dist/img/logo.png"
+    meta = _build_junior_export_entries(request, school_setting)
+
+    if not meta["page_entries"]:
+        return HttpResponse("No papers found to export.", status=404)
+
+    docx_stream = build_junior_papers_docx(meta["page_entries"], logo_url=logo_url)
+    filename = _build_junior_export_filename(meta, "docx")
+    response = HttpResponse(
+        docx_stream.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
 
 
 # ==============================================================================

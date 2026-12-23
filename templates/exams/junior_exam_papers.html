@@ -1,0 +1,1142 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}KG & Nursery Exam Papers (Editable & Printable){% endblock %}
+
+{% block extra_css %}
+{% include 'exams/_junior_paper_renderer.html' %}
+<style>
+  .editor-pane {
+    max-height: calc(100vh - 190px);
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .preview-pane {
+    background: #e2e8f0;
+    border-radius: 10px;
+    padding: 16px;
+    overflow: auto;
+    max-height: calc(100vh - 190px);
+  }
+  .preview-pane .jpaper-page {
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.16);
+    border: 1px solid #cbd5e1;
+  }
+  .q-editor-card {
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #2b6cb0;
+    border-radius: 8px;
+    background: #fff;
+    margin-bottom: 12px;
+  }
+  .q-editor-card.q-type-picture_math { border-left-color: #16a34a; }
+  .q-editor-card.q-type-grid { border-left-color: #d97706; }
+  .q-editor-card.q-type-urdu_lines { border-left-color: #7c3aed; }
+  .q-editor-card.q-type-image_block { border-left-color: #0891b2; }
+
+  .pic-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+  }
+  .pic-tile {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 6px;
+    text-align: center;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .pic-tile:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+    transform: translateY(-1px);
+  }
+  .pic-tile .tile-art {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 4px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pic-tile .tile-art svg,
+  .pic-tile .tile-art img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .pic-tile .tile-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #334155;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pic-tile .tile-del {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(220, 38, 38, 0.85);
+    color: #fff;
+    font-size: 10px;
+    line-height: 18px;
+    padding: 0;
+    display: none;
+  }
+  .pic-tile:hover .tile-del {
+    display: block;
+  }
+  .mini-thumb {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8fafc;
+    flex-shrink: 0;
+  }
+  .mini-thumb svg, .mini-thumb img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .urdu-input {
+    direction: rtl;
+    font-family: 'Jameel Noori Nastaleeq', 'Urdu Typesetting', Tahoma, sans-serif;
+    font-size: 1.05rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Top Action Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h3 class="fw-bold mb-0 text-dark">
+      <i class="fas fa-file-signature text-primary me-2"></i> KG &amp; Nursery Exam Papers
+    </h3>
+    <p class="text-muted small mb-0">
+      Editable single-page exam worksheets (Mathematics, English, Urdu) with School Logo, grids, and uploadable pictures.
+    </p>
+  </div>
+
+  {% if selected_paper %}
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <button type="button" id="savePaperBtn" class="btn btn-success fw-bold px-3 shadow-sm" onclick="saveCurrentPaper(false)">
+      <i class="fas fa-save me-1"></i> Save Changes
+    </button>
+
+    <!-- Print This Paper Dropdown (Blank OR Bulk With Student Names & Roll #) -->
+    <div class="btn-group shadow-sm">
+      <button type="button" class="btn btn-primary fw-bold px-3" onclick="exportCurrentPaper('print', true)">
+        <i class="fas fa-users me-1"></i> Bulk Print With Names ({{ matched_student_count }})
+      </button>
+      <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"></button>
+      <ul class="dropdown-menu dropdown-menu-end shadow">
+        <li><h6 class="dropdown-header">Current Paper ({{ selected_paper.subject_name }})</h6></li>
+        <li>
+          <a class="dropdown-item fw-bold text-primary" href="#" onclick="event.preventDefault(); exportCurrentPaper('print', true);">
+            <i class="fas fa-users me-2"></i> Bulk Print With Names &amp; Roll # ({{ matched_student_count }} Students)
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportCurrentPaper('print', false);">
+            <i class="fas fa-file me-2"></i> Print Blank Paper — Without Names (1 Page)
+          </a>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li><h6 class="dropdown-header">All {{ papers|length }} Papers ({{ class_meta.label }})</h6></li>
+        <li>
+          <a class="dropdown-item fw-bold text-success" href="#" onclick="event.preventDefault(); exportAllClassPapers('print', true);">
+            <i class="fas fa-layer-group me-2"></i> Bulk Print All {{ papers|length }} Papers With Names
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportAllClassPapers('print', false);">
+            <i class="fas fa-copy me-2"></i> Print All {{ papers|length }} Blank Papers (No Names)
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Printable PDF Preview & Download Dropdown -->
+    <div class="btn-group shadow-sm">
+      <button type="button" class="btn btn-danger fw-bold px-3" onclick="exportCurrentPaper('pdf_preview', false)" title="Preview or Download Printable PDF">
+        <i class="fas fa-file-pdf me-1"></i> PDF
+      </button>
+      <button type="button" class="btn btn-danger dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"></button>
+      <ul class="dropdown-menu dropdown-menu-end shadow">
+        <li><h6 class="dropdown-header">Current Paper ({{ selected_paper.subject_name }})</h6></li>
+        <li>
+          <a class="dropdown-item fw-bold text-danger" href="#" onclick="event.preventDefault(); exportCurrentPaper('pdf_preview', true);">
+            <i class="fas fa-eye me-2"></i> Preview Bulk PDF With Names ({{ matched_student_count }} Pages)
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportCurrentPaper('pdf_download', true);">
+            <i class="fas fa-download me-2"></i> Download Bulk PDF With Names ({{ matched_student_count }} Pages)
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportCurrentPaper('pdf_preview', false);">
+            <i class="fas fa-eye me-2"></i> Preview Blank PDF (Without Names)
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportCurrentPaper('pdf_download', false);">
+            <i class="fas fa-download me-2"></i> Download Blank PDF (Without Names)
+          </a>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li><h6 class="dropdown-header">All {{ papers|length }} Papers ({{ class_meta.label }})</h6></li>
+        <li>
+          <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportAllClassPapers('pdf_download', true);">
+            <i class="fas fa-file-pdf me-2 text-danger"></i> Download All {{ papers|length }} Papers PDF (With Names)
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportAllClassPapers('pdf_download', false);">
+            <i class="fas fa-file-pdf me-2 text-secondary"></i> Download All {{ papers|length }} Blank Papers PDF
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Editable Word (.docx) Download Dropdown -->
+    <div class="btn-group shadow-sm">
+      <button type="button" class="btn btn-info text-dark fw-bold px-3" onclick="exportCurrentPaper('docx', false)">
+        <i class="fas fa-file-word me-1"></i> Word (.docx)
+      </button>
+      <button type="button" class="btn btn-info text-dark dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"></button>
+      <ul class="dropdown-menu dropdown-menu-end shadow">
+        <li><h6 class="dropdown-header">Current Paper ({{ selected_paper.subject_name }})</h6></li>
+        <li>
+          <a class="dropdown-item fw-bold text-primary" href="#" onclick="event.preventDefault(); exportCurrentPaper('docx', true);">
+            <i class="fas fa-users me-2"></i> Download Bulk .docx With Names ({{ matched_student_count }} Students)
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportCurrentPaper('docx', false);">
+            <i class="fas fa-file-word me-2"></i> Download Blank .docx (Without Names)
+          </a>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li><h6 class="dropdown-header">All {{ papers|length }} Papers ({{ class_meta.label }})</h6></li>
+        <li>
+          <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportAllClassPapers('docx', true);">
+            <i class="fas fa-file-word me-2 text-primary"></i> Download All {{ papers|length }} Papers .docx (With Names)
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item" href="#" onclick="event.preventDefault(); exportAllClassPapers('docx', false);">
+            <i class="fas fa-file-word me-2 text-secondary"></i> Download All {{ papers|length }} Blank Papers .docx
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Exam + Class + Paper Selector Bar -->
+<div class="card shadow-sm border-0 mb-3 bg-light">
+  <div class="card-body p-3">
+    <div class="row g-2 align-items-center">
+      <!-- Exam Selector -->
+      <div class="col-md-4 col-sm-12">
+        <form method="get" class="d-flex align-items-center gap-2">
+          <input type="hidden" name="class_code" value="{{ class_code }}">
+          <label class="small fw-bold text-nowrap mb-0">Exam Term:</label>
+          <select name="exam_id" class="form-select form-select-sm fw-bold" onchange="this.form.submit()">
+            {% for ex in exams %}
+            <option value="{{ ex.id }}" {% if selected_exam.id == ex.id %}selected{% endif %}>
+              {{ ex.name }} ({{ ex.session.name }})
+            </option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+
+      <!-- Class Pills: K-G & Nursery -->
+      <div class="col-md-4 col-sm-6 d-flex align-items-center gap-2">
+        <span class="small fw-bold text-nowrap">Class:</span>
+        <div class="btn-group btn-group-sm" role="group">
+          {% for jc in junior_classes %}
+          <a href="{% url 'junior_exam_papers' %}?exam_id={{ selected_exam.id|default:'' }}&class_code={{ jc.code }}"
+             class="btn {% if class_code == jc.code %}btn-primary fw-bold{% else %}btn-outline-primary{% endif %} px-3">
+            <i class="fas fa-child me-1"></i> {{ jc.label }}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Utility Actions -->
+      <div class="col-md-4 col-sm-6 d-flex justify-content-md-end gap-2">
+        <button type="button" class="btn btn-sm btn-outline-success fw-bold" data-bs-toggle="modal" data-bs-target="#addPaperModal">
+          <i class="fas fa-plus me-1"></i> Add Paper
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary fw-bold" data-bs-toggle="modal" data-bs-target="#copyPapersModal">
+          <i class="fas fa-clone me-1"></i> Copy From Exam/Class
+        </button>
+      </div>
+    </div>
+
+    <!-- Bulk Student Roster Bar (Links KG / Nursery paper to real enrolled students for Bulk Print / PDF / DOCX) -->
+    <div class="row g-2 align-items-center mt-2 pt-2 border-top">
+      <div class="col-lg-8 col-md-12">
+        <form method="get" class="d-flex flex-wrap align-items-center gap-2 small">
+          <input type="hidden" name="exam_id" value="{{ selected_exam.id|default:'' }}">
+          <input type="hidden" name="class_code" value="{{ class_code }}">
+          {% if selected_paper %}<input type="hidden" name="paper_id" value="{{ selected_paper.id }}">{% endif %}
+          <span class="fw-bold text-dark">
+            <i class="fas fa-users text-success me-1"></i> Student List for Bulk Print:
+          </span>
+          <select name="student_class_id" id="studentClassSelect" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+            {% for cl in all_class_levels %}
+            <option value="{{ cl.id }}" {% if matched_class and matched_class.id == cl.id %}selected{% endif %}>
+              {{ cl.name }}
+            </option>
+            {% endfor %}
+          </select>
+          {% if matched_sections %}
+          <select name="section_id" id="studentSectionSelect" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+            <option value="">All Sections</option>
+            {% for sec in matched_sections %}
+            <option value="{{ sec.id }}" {% if selected_section_id == sec.id|stringformat:"s" %}selected{% endif %}>
+              Section {{ sec.name }}
+            </option>
+            {% endfor %}
+          </select>
+          {% endif %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+            {{ matched_student_count }} Active Student{{ matched_student_count|pluralize }} Ready
+          </span>
+        </form>
+      </div>
+      <div class="col-lg-4 col-md-12 d-flex justify-content-lg-end gap-2">
+        <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="exportCurrentPaper('print', false)">
+          <i class="fas fa-print me-1"></i> Print Blank (No Names)
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="exportCurrentPaper('pdf_download', true)">
+          <i class="fas fa-file-pdf me-1"></i> Bulk PDF
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-info text-dark fw-bold" onclick="exportCurrentPaper('docx', true)">
+          <i class="fas fa-file-word me-1"></i> Bulk Word
+        </button>
+      </div>
+    </div>
+
+    <!-- Paper Tabs (3 Core Papers + any custom papers) -->
+    {% if papers %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top">
+      <ul class="nav nav-pills gap-2">
+        {% for p in papers %}
+        <li class="nav-item">
+          <a href="{% url 'junior_exam_papers' %}?exam_id={{ selected_exam.id }}&class_code={{ class_code }}&paper_id={{ p.id }}"
+             class="nav-link py-1 px-3 fw-bold {% if selected_paper.id == p.id %}active shadow-sm{% else %}bg-white border text-dark{% endif %}">
+            {{ forloop.counter }}. {{ p.subject_name }}
+            <span class="badge {% if selected_paper.id == p.id %}bg-white text-primary{% else %}bg-light text-muted border{% endif %} ms-1">{{ p.total_marks }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+
+      {% if selected_paper %}
+      <div class="d-flex align-items-center gap-2">
+        <span id="saveStatusBadge" class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+          <i class="fas fa-check-circle me-1"></i> Saved
+        </span>
+        <form method="post" action="{% url 'reset_junior_exam_paper' selected_paper.id %}" class="d-inline"
+              onsubmit="return confirm('Reset this paper back to its default school template?');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-warning text-dark fw-bold" title="Restore default template">
+            <i class="fas fa-undo me-1"></i> Reset Default
+          </button>
+        </form>
+        {% if papers|length > 1 %}
+        <form method="post" action="{% url 'delete_junior_exam_paper' selected_paper.id %}" class="d-inline"
+              onsubmit="return confirm('Delete paper {{ selected_paper.subject_name }}?');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete this paper">
+            <i class="fas fa-trash"></i>
+          </button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if not selected_exam %}
+<div class="alert alert-warning p-4 text-center">
+  <h5>No Examination Term Found</h5>
+  <p class="mb-2">Please create an examination term first before editing KG &amp; Nursery papers.</p>
+  <a href="{% url 'exam_create' %}" class="btn btn-primary fw-bold">Create Exam Term</a>
+</div>
+{% elif selected_paper %}
+
+<!-- Main Split Workspace: Left = Structured Easy Editor | Right = Live A4 Paper Preview -->
+<div class="row g-3">
+  <!-- LEFT: EDITOR -->
+  <div class="col-lg-5 editor-pane">
+    <!-- Paper Header Settings Card -->
+    <div class="card shadow-sm border-0 mb-3">
+      <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+        <span class="fw-bold text-primary small text-uppercase">
+          <i class="fas fa-heading me-1"></i> Paper Header &amp; Settings
+        </span>
+        <div class="form-check form-switch mb-0 small">
+          <input class="form-check-input" type="checkbox" id="inpShowLogo" onchange="updateHeaderField('show_logo', this.checked)">
+          <label class="form-check-label fw-semibold" for="inpShowLogo">School Logo</label>
+        </div>
+      </div>
+      <div class="card-body p-3">
+        <div class="row g-2">
+          <div class="col-7">
+            <label class="form-label small fw-bold mb-1">Subject / Tab Name</label>
+            <input type="text" id="inpSubjectName" class="form-control form-control-sm" oninput="updateHeaderField('subject_name', this.value)">
+          </div>
+          <div class="col-5">
+            <label class="form-label small fw-bold mb-1">Script Direction</label>
+            <select id="inpDirection" class="form-select form-select-sm" onchange="updateHeaderField('direction', this.value)">
+              <option value="ltr">English / Math (LTR)</option>
+              <option value="rtl">Urdu (RTL)</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-bold mb-1">School Name on Paper</label>
+            <input type="text" id="inpSchoolHeader" class="form-control form-control-sm" oninput="updateHeaderField('school_header', this.value)">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-bold mb-1">Paper Title / Subtitle</label>
+            <input type="text" id="inpSubtitle" class="form-control form-control-sm" oninput="updateHeaderField('paper_subtitle', this.value)">
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-bold mb-1">Time Allowed</label>
+            <input type="text" id="inpTime" class="form-control form-control-sm" oninput="updateHeaderField('time_allowed', this.value)">
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-bold mb-1">Total Marks</label>
+            <div class="input-group input-group-sm">
+              <input type="number" id="inpTotalMarks" class="form-control form-control-sm" oninput="updateHeaderField('total_marks', parseInt(this.value,10)||0)">
+              <button type="button" class="btn btn-outline-secondary" title="Auto-sum question marks" onclick="sumQuestionMarks()">
+                <i class="fas fa-calculator"></i>
+              </button>
+            </div>
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-bold mb-1">Footer Text</label>
+            <input type="text" id="inpFooter" class="form-control form-control-sm" placeholder="(GOOD LUCK)" oninput="updateHeaderField('footer_text', this.value)">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Questions List -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="fw-bold text-dark small text-uppercase">
+        <i class="fas fa-list-ol me-1 text-primary"></i> Paper Questions
+      </span>
+      <span id="qMarksSumBadge" class="badge bg-info-subtle text-dark border">Marks Sum: 100</span>
+    </div>
+
+    <div id="questionsEditorContainer"></div>
+
+    <!-- Add New Question Bar -->
+    <div class="card border-dashed bg-light p-3 mb-4 text-center" style="border: 2px dashed #94a3b8; border-radius: 10px;">
+      <div class="small fw-bold text-muted mb-2">
+        <i class="fas fa-plus-circle text-primary me-1"></i> Add a New Question Block to This Paper
+      </div>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="addQuestion('text')">
+          <i class="fas fa-align-left me-1"></i> Text / Blanks
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-bold" onclick="addQuestion('grid')">
+          <i class="fas fa-th me-1"></i> Boxes Grid (A–Z / 1–20)
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="addQuestion('picture_math')">
+          <i class="fas fa-images me-1"></i> Picture Counting / Add
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-info text-dark fw-bold" onclick="addQuestion('image_block')">
+          <i class="fas fa-image me-1"></i> Custom Image Question
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary fw-bold" onclick="addQuestion('urdu_lines')">
+          <i class="fas fa-grip-lines me-1"></i> Urdu Writing Lines
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: LIVE A4 PAPER PREVIEW -->
+  <div class="col-lg-7">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="small fw-bold text-secondary">
+        <i class="fas fa-eye text-primary me-1"></i> Live A4 Single-Page Preview (Exact Print Output)
+      </span>
+      <span class="small text-muted">Auto-fits cleanly on 1 A4 Portrait page</span>
+    </div>
+    <div class="preview-pane">
+      <div id="livePaperPreview"></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- MODAL: Image Picker & Upload From System -->
+<div class="modal fade" id="imagePickerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fas fa-images me-2"></i> Choose or Upload Image From Your Computer
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Upload From Computer Box -->
+        <div class="card bg-light border-primary mb-3">
+          <div class="card-body p-3">
+            <h6 class="fw-bold text-primary mb-2">
+              <i class="fas fa-upload me-1"></i> Upload Image From System (PNG, JPG, WEBP, SVG)
+            </h6>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-5">
+                <label class="form-label small fw-bold mb-1">Select Image File</label>
+                <input type="file" id="uploadImgFile" class="form-control form-control-sm" accept="image/*">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-bold mb-1">Picture Name (Optional)</label>
+                <input type="text" id="uploadImgTitle" class="form-control form-control-sm" placeholder="e.g. Umbrella, Mango">
+              </div>
+              <div class="col-md-3">
+                <button type="button" id="uploadImgBtn" class="btn btn-primary btn-sm w-100 fw-bold" onclick="uploadSystemImage()">
+                  <i class="fas fa-cloud-upload-alt me-1"></i> Upload &amp; Use
+                </button>
+              </div>
+            </div>
+            <div id="uploadImgStatus" class="small mt-2"></div>
+          </div>
+        </div>
+
+        <!-- Uploaded School Images Gallery -->
+        <h6 class="fw-bold text-dark mb-2">
+          <i class="fas fa-folder-open text-success me-1"></i> Your Uploaded School Images
+        </h6>
+        <div id="uploadedImagesGrid" class="pic-picker-grid mb-4"></div>
+
+        <!-- Built-in Printable School Clipart Library -->
+        <h6 class="fw-bold text-dark mb-2">
+          <i class="fas fa-shapes text-warning me-1"></i> Built-In Printable Clipart Library (Black &amp; White Ready)
+        </h6>
+        <div id="clipartLibraryGrid" class="pic-picker-grid"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Add Another Paper -->
+<div class="modal fade" id="addPaperModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{% url 'create_junior_exam_paper' %}">
+        {% csrf_token %}
+        <input type="hidden" name="exam_id" value="{{ selected_exam.id|default:'' }}">
+        <input type="hidden" name="class_code" value="{{ class_code }}">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title fw-bold"><i class="fas fa-plus-circle me-2"></i> Add New Paper ({{ class_meta.label }})</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-bold small">Paper / Subject Name</label>
+            <input type="text" name="subject_name" class="form-control" placeholder="e.g. Islamiat, Nazra, General Knowledge, Drawing" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-bold small">Language / Script Direction</label>
+            <select name="direction" class="form-select">
+              <option value="ltr">English / Math (Left-to-Right)</option>
+              <option value="rtl">Urdu / Islamiat (Right-to-Left)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success fw-bold">Create Editable Paper</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Copy Papers From Another Exam or Class -->
+<div class="modal fade" id="copyPapersModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="{% url 'copy_junior_exam_papers' %}">
+        {% csrf_token %}
+        <input type="hidden" name="target_exam_id" value="{{ selected_exam.id|default:'' }}">
+        <input type="hidden" name="target_class" value="{{ class_code }}">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold"><i class="fas fa-clone me-2"></i> Copy Papers Into {{ class_meta.label }}</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted">Copy all saved papers from another examination term or from K-G ↔ Nursery so you can quickly edit them for <strong>{{ selected_exam.name }} ({{ class_meta.label }})</strong>.</p>
+          <div class="mb-3">
+            <label class="form-label fw-bold small">Copy From Exam Term</label>
+            <select name="source_exam_id" class="form-select">
+              {% for ex in exams %}
+              <option value="{{ ex.id }}" {% if selected_exam.id == ex.id %}selected{% endif %}>{{ ex.name }} ({{ ex.session.name }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-bold small">Copy From Class</label>
+            <select name="source_class" class="form-select">
+              {% for jc in junior_classes %}
+              <option value="{{ jc.code }}">{{ jc.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-dark fw-bold">Copy Papers Now</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+const LOGO_URL = "{{ logo_url|escapejs }}";
+const CSRF_TOKEN = "{{ csrf_token }}";
+const SAVE_URL = "{% url 'save_junior_exam_paper' %}";
+const UPLOAD_IMG_URL = "{% url 'upload_junior_paper_image' %}";
+const DELETE_IMG_URL_BASE = "/exams/junior-papers/delete-image/";
+const PRINT_BASE_URL = "{% url 'print_junior_exam_papers' %}";
+const PDF_BASE_URL = "{% url 'download_junior_exam_paper_pdf' %}";
+const DOCX_BASE_URL = "{% url 'download_junior_exam_paper_docx' %}";
+const SELECTED_EXAM_ID = "{{ selected_exam.id|default:'' }}";
+const CURRENT_CLASS_CODE = "{{ class_code }}";
+
+const CLIPART_LIBRARY = {{ clipart_library_json|safe }};
+const CLIPART_MAP = {};
+CLIPART_LIBRARY.forEach(function(item) { CLIPART_MAP[item.key] = item.svg; });
+
+let uploadedImages = {{ uploaded_images_json|safe }};
+let currentPaper = {{ selected_paper_json|safe }};
+let isDirty = false;
+let activeImageTarget = null; // { qIdx, itemIdx } (itemIdx === null for image_block)
+
+function markDirty(dirty) {
+  isDirty = dirty;
+  const badge = document.getElementById('saveStatusBadge');
+  if (!badge) return;
+  if (dirty) {
+    badge.className = 'badge bg-warning-subtle text-dark border border-warning px-2 py-1';
+    badge.innerHTML = '<i class="fas fa-pen me-1"></i> Unsaved edits';
+  } else {
+    badge.className = 'badge bg-success-subtle text-success border border-success-subtle px-2 py-1';
+    badge.innerHTML = '<i class="fas fa-check-circle me-1"></i> Saved';
+  }
+}
+
+function hydrateHeaderInputs() {
+  if (!currentPaper) return;
+  document.getElementById('inpSubjectName').value = currentPaper.subject_name || '';
+  document.getElementById('inpDirection').value = currentPaper.direction || 'ltr';
+  document.getElementById('inpSchoolHeader').value = currentPaper.school_header || '';
+  document.getElementById('inpSubtitle').value = currentPaper.paper_subtitle || '';
+  document.getElementById('inpTime').value = currentPaper.time_allowed || '';
+  document.getElementById('inpTotalMarks').value = currentPaper.total_marks || 100;
+  document.getElementById('inpFooter').value = currentPaper.footer_text || '';
+  document.getElementById('inpShowLogo').checked = currentPaper.show_logo !== false;
+
+  const isRtl = currentPaper.direction === 'rtl';
+  document.getElementById('inpSchoolHeader').classList.toggle('urdu-input', isRtl);
+  document.getElementById('inpSubtitle').classList.toggle('urdu-input', isRtl);
+}
+
+function updateHeaderField(field, val) {
+  if (!currentPaper) return;
+  currentPaper[field] = val;
+  if (field === 'direction') {
+    hydrateHeaderInputs();
+    renderQuestionsEditor();
+  }
+  markDirty(true);
+  renderLivePreview();
+}
+
+function sumQuestionMarks() {
+  if (!currentPaper || !Array.isArray(currentPaper.questions)) return;
+  let total = 0;
+  currentPaper.questions.forEach(function(q) {
+    total += (parseInt(q.marks, 10) || 0);
+  });
+  currentPaper.total_marks = total || 100;
+  document.getElementById('inpTotalMarks').value = currentPaper.total_marks;
+  markDirty(true);
+  renderLivePreview();
+}
+
+function updateMarksSumBadge() {
+  const badge = document.getElementById('qMarksSumBadge');
+  if (!badge || !currentPaper) return;
+  let total = 0;
+  (currentPaper.questions || []).forEach(function(q) { total += (parseInt(q.marks, 10) || 0); });
+  const target = parseInt(currentPaper.total_marks, 10) || 0;
+  badge.textContent = 'Questions Sum: ' + total + ' / ' + target;
+  badge.className = (total === target)
+    ? 'badge bg-success-subtle text-success border border-success-subtle'
+    : 'badge bg-warning-subtle text-dark border border-warning';
+}
+
+function escAttr(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function prefillToString(prefill) {
+  if (!prefill || typeof prefill !== 'object') return '';
+  return Object.keys(prefill).map(function(k) {
+    return (parseInt(k, 10) + 1) + ':' + prefill[k];
+  }).join(', ');
+}
+
+function parsePrefillString(str) {
+  const map = {};
+  if (!str) return map;
+  str.split(',').forEach(function(part) {
+    const idx = part.indexOf(':');
+    if (idx > 0) {
+      const boxNum = parseInt(part.slice(0, idx).trim(), 10);
+      const val = part.slice(idx + 1).trim();
+      if (!isNaN(boxNum) && boxNum >= 1 && val !== '') {
+        map[String(boxNum - 1)] = val;
+      }
+    }
+  });
+  return map;
+}
+
+function getThumbMarkup(imageType, clipartKey, imageUrl) {
+  if (imageType === 'upload' && imageUrl) {
+    return '<img src="' + escAttr(imageUrl) + '" alt="img">';
+  }
+  return CLIPART_MAP[clipartKey] || CLIPART_MAP.star || '';
+}
+
+function renderQuestionsEditor() {
+  const container = document.getElementById('questionsEditorContainer');
+  if (!container || !currentPaper) return;
+  const isRtl = currentPaper.direction === 'rtl';
+  const rtlCls = isRtl ? ' urdu-input' : '';
+  const qs = currentPaper.questions || [];
+  let html = '';
+
+  const typeNames = {
+    text: 'Text / Blanks',
+    grid: 'Writing Boxes Grid',
+    urdu_lines: 'Urdu Writing Lines',
+    picture_math: 'Picture Counting / Add',
+    image_block: 'Custom Image Question'
+  };
+
+  qs.forEach(function(q, qi) {
+    html += '<div class="q-editor-card q-type-' + escAttr(q.type || 'text') + '">';
+    html += '  <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-light border-bottom">';
+    html += '    <span class="small fw-bold text-dark">' + escAttr(q.label || ('Q:' + (qi + 1))) + ' <span class="badge bg-white text-secondary border ms-1">' + escAttr(typeNames[q.type] || 'Text') + '</span></span>';
+    html += '    <div class="btn-group btn-group-sm">';
+    html += '      <button type="button" class="btn btn-outline-secondary py-0 px-2" title="Move Up" onclick="moveQuestion(' + qi + ', -1)" ' + (qi === 0 ? 'disabled' : '') + '><i class="fas fa-arrow-up"></i></button>';
+    html += '      <button type="button" class="btn btn-outline-secondary py-0 px-2" title="Move Down" onclick="moveQuestion(' + qi + ', 1)" ' + (qi === qs.length - 1 ? 'disabled' : '') + '><i class="fas fa-arrow-down"></i></button>';
+    html += '      <button type="button" class="btn btn-outline-danger py-0 px-2" title="Delete Question" onclick="removeQuestion(' + qi + ')"><i class="fas fa-trash"></i></button>';
+    html += '    </div>';
+    html += '  </div>';
+
+    html += '  <div class="p-3">';
+    // Common row: Label, Prompt, Marks
+    html += '    <div class="row g-2 mb-2">';
+    html += '      <div class="col-3"><label class="form-label small fw-bold mb-1">Q#</label><input type="text" class="form-control form-control-sm' + rtlCls + '" value="' + escAttr(q.label || '') + '" oninput="setQField(' + qi + ', \'label\', this.value)"></div>';
+    html += '      <div class="col-7"><label class="form-label small fw-bold mb-1">Question Title</label><input type="text" class="form-control form-control-sm' + rtlCls + '" value="' + escAttr(q.prompt || '') + '" oninput="setQField(' + qi + ', \'prompt\', this.value)"></div>';
+    html += '      <div class="col-2"><label class="form-label small fw-bold mb-1">Marks</label><input type="number" class="form-control form-control-sm" value="' + escAttr(q.marks !== undefined ? q.marks : '') + '" oninput="setQField(' + qi + ', \'marks\', this.value === \'\' ? \'\' : parseInt(this.value,10))"></div>';
+    html += '    </div>';
+
+    if (q.type === 'grid') {
+      html += '    <div class="row g-2">';
+      html += '      <div class="col-4"><label class="form-label small fw-bold mb-1">Total Boxes</label><input type="number" min="1" max="100" class="form-control form-control-sm" value="' + escAttr(q.total_cells || 20) + '" oninput="setQField(' + qi + ', \'total_cells\', parseInt(this.value,10)||20)"></div>';
+      html += '      <div class="col-4"><label class="form-label small fw-bold mb-1">Boxes / Row</label><input type="number" min="2" max="15" class="form-control form-control-sm" value="' + escAttr(q.cols || 10) + '" oninput="setQField(' + qi + ', \'cols\', parseInt(this.value,10)||10)"></div>';
+      html += '      <div class="col-4"><label class="form-label small fw-bold mb-1">Box Height (px)</label><input type="number" min="20" max="60" class="form-control form-control-sm" value="' + escAttr(q.row_height || 34) + '" oninput="setQField(' + qi + ', \'row_height\', parseInt(this.value,10)||34)"></div>';
+      html += '      <div class="col-12"><label class="form-label small fw-bold mb-1">Pre-filled Boxes <span class="text-muted fw-normal">(format: 1:A, 26:Z or 1:One)</span></label><input type="text" class="form-control form-control-sm" value="' + escAttr(prefillToString(q.prefill)) + '" oninput="setQPrefill(' + qi + ', this.value)"></div>';
+      html += '    </div>';
+
+    } else if (q.type === 'urdu_lines') {
+      html += '    <div class="row g-2">';
+      html += '      <div class="col-3"><label class="form-label small fw-bold mb-1">Columns</label><input type="number" min="2" max="10" class="form-control form-control-sm" value="' + escAttr(q.cols || 6) + '" oninput="setQField(' + qi + ', \'cols\', parseInt(this.value,10)||6)"></div>';
+      html += '      <div class="col-3"><label class="form-label small fw-bold mb-1">Rows</label><input type="number" min="1" max="12" class="form-control form-control-sm" value="' + escAttr(q.rows || 6) + '" oninput="setQField(' + qi + ', \'rows\', parseInt(this.value,10)||6)"></div>';
+      html += '      <div class="col-3"><label class="form-label small fw-bold mb-1">Start Text</label><input type="text" class="form-control form-control-sm urdu-input" value="' + escAttr(q.start_text || '') + '" oninput="setQField(' + qi + ', \'start_text\', this.value)"></div>';
+      html += '      <div class="col-3"><label class="form-label small fw-bold mb-1">End Text</label><input type="text" class="form-control form-control-sm urdu-input" value="' + escAttr(q.end_text || '') + '" oninput="setQField(' + qi + ', \'end_text\', this.value)"></div>';
+      html += '    </div>';
+
+    } else if (q.type === 'picture_math') {
+      html += '    <div class="d-flex align-items-center justify-content-between mb-2">';
+      html += '      <label class="small fw-bold mb-0">Picture Size: <span id="picSizeLbl_' + qi + '">' + (q.img_size || 44) + 'px</span></label>';
+      html += '      <input type="range" min="28" max="72" value="' + escAttr(q.img_size || 44) + '" class="form-range w-50" oninput="setQField(' + qi + ', \'img_size\', parseInt(this.value,10)); document.getElementById(\'picSizeLbl_' + qi + '\').textContent=this.value+\'px\';">';
+      html += '    </div>';
+      const items = q.items || [];
+      items.forEach(function(it, ii) {
+        html += '    <div class="d-flex align-items-center gap-2 p-2 mb-1 bg-light rounded border">';
+        html += '      <span class="small fw-bold text-muted">' + (ii + 1) + '.</span>';
+        html += '      <span class="mini-thumb">' + getThumbMarkup(it.image_type, it.clipart, it.image_url) + '</span>';
+        html += '      <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-bold" onclick="openImagePicker(' + qi + ', ' + ii + ')"><i class="fas fa-image me-1"></i> Pick / Upload</button>';
+        html += '      <input type="number" min="1" max="12" class="form-control form-control-sm text-center" style="width:58px;" title="Count" value="' + escAttr(it.count || 3) + '" oninput="setPicItemField(' + qi + ',' + ii + ',\'count\', parseInt(this.value,10)||1)">';
+        html += '      <select class="form-select form-select-sm" style="width:76px;" onchange="setPicItemField(' + qi + ',' + ii + ',\'operator\', this.value)">';
+        html += '        <option value="+" ' + (it.operator === '+' ? 'selected' : '') + '>With +</option>';
+        html += '        <option value="" ' + (!it.operator ? 'selected' : '') + '>No +</option>';
+        html += '      </select>';
+        html += '      <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ms-auto" onclick="removePicItem(' + qi + ',' + ii + ')"><i class="fas fa-times"></i></button>';
+        html += '    </div>';
+      });
+      html += '    <button type="button" class="btn btn-sm btn-outline-success fw-bold mt-1" onclick="addPicItem(' + qi + ')"><i class="fas fa-plus me-1"></i> Add Picture Row</button>';
+
+    } else if (q.type === 'image_block') {
+      html += '    <div class="d-flex align-items-center gap-2 mb-2">';
+      html += '      <span class="mini-thumb" style="width:48px;height:48px;">' + getThumbMarkup(q.image_type, q.clipart, q.image_url) + '</span>';
+      html += '      <button type="button" class="btn btn-sm btn-primary fw-bold" onclick="openImagePicker(' + qi + ', null)"><i class="fas fa-upload me-1"></i> Pick or Upload Image From System</button>';
+      html += '    </div>';
+      html += '    <div class="row g-2">';
+      html += '      <div class="col-4"><label class="form-label small fw-bold mb-1">Height (px)</label><input type="number" min="40" max="320" class="form-control form-control-sm" value="' + escAttr(q.image_height || 120) + '" oninput="setQField(' + qi + ', \'image_height\', parseInt(this.value,10)||120)"></div>';
+      html += '      <div class="col-4"><label class="form-label small fw-bold mb-1">Align</label><select class="form-select form-select-sm" onchange="setQField(' + qi + ', \'align\', this.value)"><option value="center" ' + ((q.align||'center')==='center'?'selected':'') + '>Center</option><option value="left" ' + (q.align==='left'?'selected':'') + '>Left</option><option value="right" ' + (q.align==='right'?'selected':'') + '>Right</option></select></div>';
+      html += '      <div class="col-4"><label class="form-label small fw-bold mb-1">Answer Lines</label><input type="number" min="0" max="8" class="form-control form-control-sm" value="' + escAttr(q.answer_lines || 0) + '" oninput="setQField(' + qi + ', \'answer_lines\', parseInt(this.value,10)||0)"></div>';
+      html += '      <div class="col-12"><label class="form-label small fw-bold mb-1">Caption / Sub-question (Optional)</label><input type="text" class="form-control form-control-sm' + rtlCls + '" value="' + escAttr(q.caption || '') + '" oninput="setQField(' + qi + ', \'caption\', this.value)"></div>';
+      html += '    </div>';
+
+    } else {
+      // text
+      html += '    <div class="row g-2 mb-1">';
+      html += '      <div class="col-6"><select class="form-select form-select-sm" onchange="setQField(' + qi + ', \'columns\', parseInt(this.value,10))"><option value="1" ' + ((q.columns||1)==1?'selected':'') + '>1 Column (Full Width)</option><option value="2" ' + (q.columns==2?'selected':'') + '>2 Columns (Side-by-Side)</option></select></div>';
+      html += '      <div class="col-6"><select class="form-select form-select-sm" onchange="setQField(' + qi + ', \'font_size\', this.value)"><option value="normal" ' + ((q.font_size||'normal')==='normal'?'selected':'') + '>Normal Font</option><option value="compact" ' + (q.font_size==='compact'?'selected':'') + '>Compact Font</option><option value="large" ' + (q.font_size==='large'?'selected':'') + '>Large Font</option></select></div>';
+      html += '    </div>';
+      html += '    <textarea rows="4" class="form-control form-control-sm' + rtlCls + '" style="font-family:inherit;" oninput="setQField(' + qi + ', \'body\', this.value)">' + escAttr(q.body || '') + '</textarea>';
+    }
+
+    html += '  </div></div>';
+  });
+
+  container.innerHTML = html;
+  updateMarksSumBadge();
+}
+
+function setQField(qi, field, val) {
+  if (!currentPaper || !currentPaper.questions[qi]) return;
+  currentPaper.questions[qi][field] = val;
+  markDirty(true);
+  updateMarksSumBadge();
+  renderLivePreview();
+}
+
+function setQPrefill(qi, str) {
+  if (!currentPaper || !currentPaper.questions[qi]) return;
+  currentPaper.questions[qi].prefill = parsePrefillString(str);
+  markDirty(true);
+  renderLivePreview();
+}
+
+function setPicItemField(qi, ii, field, val) {
+  if (!currentPaper || !currentPaper.questions[qi]) return;
+  currentPaper.questions[qi].items[ii][field] = val;
+  markDirty(true);
+  renderLivePreview();
+}
+
+function addPicItem(qi) {
+  const q = currentPaper.questions[qi];
+  if (!q.items) q.items = [];
+  q.items.push({ image_type: 'clipart', clipart: 'apple', image_url: '', count: 3, operator: '+', show_equals: true });
+  markDirty(true);
+  renderQuestionsEditor();
+  renderLivePreview();
+}
+
+function removePicItem(qi, ii) {
+  const q = currentPaper.questions[qi];
+  q.items.splice(ii, 1);
+  markDirty(true);
+  renderQuestionsEditor();
+  renderLivePreview();
+}
+
+function moveQuestion(qi, delta) {
+  const qs = currentPaper.questions;
+  const target = qi + delta;
+  if (target < 0 || target >= qs.length) return;
+  const tmp = qs[qi];
+  qs[qi] = qs[target];
+  qs[target] = tmp;
+  markDirty(true);
+  renderQuestionsEditor();
+  renderLivePreview();
+}
+
+function removeQuestion(qi) {
+  if (!confirm('Remove this question from the paper?')) return;
+  currentPaper.questions.splice(qi, 1);
+  markDirty(true);
+  renderQuestionsEditor();
+  renderLivePreview();
+}
+
+function addQuestion(type) {
+  const qs = currentPaper.questions;
+  const n = qs.length + 1;
+  const isRtl = currentPaper.direction === 'rtl';
+  const lbl = isRtl ? ('سوال: (' + n + ')') : ('Q:' + n);
+  let newQ = null;
+
+  if (type === 'grid') {
+    newQ = { id: 'q' + Date.now(), type: 'grid', label: lbl, prompt: 'Write in the boxes below?', marks: 20, cols: 10, total_cells: 20, row_height: 34, prefill: {'0': '1'} };
+  } else if (type === 'urdu_lines') {
+    newQ = { id: 'q' + Date.now(), type: 'urdu_lines', label: lbl, prompt: '(الف) سے (ے) تک حروف تہجی لکھیں؟', marks: 25, cols: 6, rows: 5, start_text: 'ا   آ', end_text: 'ے۔' };
+  } else if (type === 'picture_math') {
+    newQ = {
+      id: 'q' + Date.now(), type: 'picture_math', label: lbl, prompt: 'Count and Add The Followings?', marks: 20, img_size: 44,
+      items: [
+        { image_type: 'clipart', clipart: 'apple', image_url: '', count: 3, operator: '+', show_equals: true },
+        { image_type: 'clipart', clipart: 'star', image_url: '', count: 4, operator: '+', show_equals: true }
+      ]
+    };
+  } else if (type === 'image_block') {
+    newQ = { id: 'q' + Date.now(), type: 'image_block', label: lbl, prompt: 'Look at the picture and write its name?', marks: 10, image_type: 'clipart', clipart: 'apple', image_url: '', image_height: 110, align: 'center', caption: '', answer_lines: 1 };
+  } else {
+    newQ = { id: 'q' + Date.now(), type: 'text', label: lbl, prompt: isRtl ? 'خالی جگہیں پر کریں؟' : 'Fill in the blanks?', marks: 20, columns: 1, font_size: 'normal', body: '1) ______________________\n2) ______________________' };
+  }
+
+  qs.push(newQ);
+  markDirty(true);
+  renderQuestionsEditor();
+  renderLivePreview();
+}
+
+function renderLivePreview() {
+  const preview = document.getElementById('livePaperPreview');
+  if (!preview || !currentPaper) return;
+  preview.innerHTML = window.renderJuniorPaperHTML(currentPaper, LOGO_URL, CLIPART_MAP);
+  const pageEl = preview.querySelector('.jpaper-page');
+  window.autoFitJuniorPaper(pageEl);
+}
+
+// Image Picker Modal Logic
+function openImagePicker(qIdx, itemIdx) {
+  activeImageTarget = { qIdx: qIdx, itemIdx: itemIdx };
+  renderImagePickerGalleries();
+  document.getElementById('uploadImgStatus').innerHTML = '';
+  const modal = new bootstrap.Modal(document.getElementById('imagePickerModal'));
+  modal.show();
+}
+
+function renderImagePickerGalleries() {
+  const upGrid = document.getElementById('uploadedImagesGrid');
+  if (uploadedImages.length === 0) {
+    upGrid.innerHTML = '<div class="text-muted small py-2" style="grid-column:1/-1;">No custom images uploaded yet. Use the upload box above to add images from your computer!</div>';
+  } else {
+    upGrid.innerHTML = uploadedImages.map(function(img) {
+      return '<div class="pic-tile" onclick="selectPickedImage(\'upload\', \'\', \'' + escAttr(img.url) + '\')">' +
+        '<button type="button" class="tile-del" title="Delete image" onclick="event.stopPropagation(); deleteUploadedImage(' + img.id + ');">&times;</button>' +
+        '<div class="tile-art"><img src="' + escAttr(img.url) + '" alt="' + escAttr(img.title) + '"></div>' +
+        '<div class="tile-label">' + escAttr(img.title) + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  const clipGrid = document.getElementById('clipartLibraryGrid');
+  clipGrid.innerHTML = CLIPART_LIBRARY.map(function(c) {
+    return '<div class="pic-tile" onclick="selectPickedImage(\'clipart\', \'' + escAttr(c.key) + '\', \'\')">' +
+      '<div class="tile-art">' + c.svg + '</div>' +
+      '<div class="tile-label">' + escAttr(c.label) + '</div>' +
+      '</div>';
+  }).join('');
+}
+
+function selectPickedImage(imageType, clipartKey, imageUrl) {
+  if (!activeImageTarget || !currentPaper) return;
+  const q = currentPaper.questions[activeImageTarget.qIdx];
+  if (!q) return;
+  if (activeImageTarget.itemIdx !== null && activeImageTarget.itemIdx !== undefined) {
+    const it = q.items[activeImageTarget.itemIdx];
+    it.image_type = imageType;
+    it.clipart = clipartKey;
+    it.image_url = imageUrl;
+  } else {
+    q.image_type = imageType;
+    q.clipart = clipartKey;
+    q.image_url = imageUrl;
+  }
+  markDirty(true);
+  renderQuestionsEditor();
+  renderLivePreview();
+  const modalEl = document.getElementById('imagePickerModal');
+  const inst = bootstrap.Modal.getInstance(modalEl);
+  if (inst) inst.hide();
+}
+
+async function uploadSystemImage() {
+  const fileInp = document.getElementById('uploadImgFile');
+  const titleInp = document.getElementById('uploadImgTitle');
+  const statusEl = document.getElementById('uploadImgStatus');
+  const btn = document.getElementById('uploadImgBtn');
+
+  if (!fileInp.files || !fileInp.files[0]) {
+    statusEl.innerHTML = '<span class="text-danger fw-bold">Please choose an image file from your computer first.</span>';
+    return;
+  }
+
+  const fd = new FormData();
+  fd.append('image', fileInp.files[0]);
+  fd.append('title', titleInp.value || '');
+  fd.append('csrfmiddlewaretoken', CSRF_TOKEN);
+
+  btn.disabled = true;
+  statusEl.innerHTML = '<span class="text-primary">Uploading image...</span>';
+
+  try {
+    const res = await fetch(UPLOAD_IMG_URL, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!data.ok) {
+      statusEl.innerHTML = '<span class="text-danger fw-bold">' + escAttr(data.error || 'Upload failed') + '</span>';
+    } else {
+      uploadedImages.unshift(data.image);
+      fileInp.value = '';
+      titleInp.value = '';
+      renderImagePickerGalleries();
+      selectPickedImage('upload', '', data.image.url);
+    }
+  } catch (err) {
+    statusEl.innerHTML = '<span class="text-danger fw-bold">Upload error: ' + escAttr(err.message) + '</span>';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function deleteUploadedImage(imgId) {
+  if (!confirm('Delete this image from the school image gallery?')) return;
+  try {
+    const res = await fetch(DELETE_IMG_URL_BASE + imgId + '/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': CSRF_TOKEN }
+    });
+    const data = await res.json();
+    if (data.ok) {
+      uploadedImages = uploadedImages.filter(function(i) { return i.id !== imgId; });
+      renderImagePickerGalleries();
+    }
+  } catch (e) {}
+}
+
+async function saveCurrentPaper(silent) {
+  if (!currentPaper) return false;
+  const btn = document.getElementById('savePaperBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(SAVE_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': CSRF_TOKEN
+      },
+      body: JSON.stringify(currentPaper)
+    });
+    const data = await res.json();
+    if (data.ok) {
+      currentPaper = data.paper;
+      markDirty(false);
+      if (!silent) {
+        const badge = document.getElementById('saveStatusBadge');
+        if (badge) badge.innerHTML = '<i class="fas fa-check-circle me-1"></i> Saved Just Now!';
+      }
+      return true;
+    } else {
+      alert('Failed to save: ' + (data.error || 'Unknown error'));
+      return false;
+    }
+  } catch (err) {
+    alert('Save error: ' + err.message);
+    return false;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function _getRosterQuerySuffix(withNames) {
+  const clsSel = document.getElementById('studentClassSelect');
+  const secSel = document.getElementById('studentSectionSelect');
+  let q = '&with_names=' + (withNames ? '1' : '0');
+  if (clsSel && clsSel.value) q += '&student_class_id=' + encodeURIComponent(clsSel.value);
+  if (secSel && secSel.value) q += '&section_id=' + encodeURIComponent(secSel.value);
+  return q;
+}
+
+async function exportCurrentPaper(action, withNames) {
+  if (!currentPaper) return;
+  if (isDirty) {
+    const ok = await saveCurrentPaper(true);
+    if (!ok) return;
+  }
+  const suffix = '?paper_id=' + currentPaper.id + _getRosterQuerySuffix(withNames);
+  if (action === 'print') {
+    window.open(PRINT_BASE_URL + suffix, '_blank');
+  } else if (action === 'pdf_preview') {
+    window.open(PDF_BASE_URL + suffix + '&inline=1', '_blank');
+  } else if (action === 'pdf_download') {
+    window.location.href = PDF_BASE_URL + suffix;
+  } else if (action === 'docx') {
+    window.location.href = DOCX_BASE_URL + suffix;
+  }
+}
+
+async function exportAllClassPapers(action, withNames) {
+  if (!SELECTED_EXAM_ID) return;
+  if (isDirty) {
+    const ok = await saveCurrentPaper(true);
+    if (!ok) return;
+  }
+  const suffix = '?exam_id=' + SELECTED_EXAM_ID + '&class_code=' + CURRENT_CLASS_CODE + _getRosterQuerySuffix(withNames);
+  if (action === 'print') {
+    window.open(PRINT_BASE_URL + suffix, '_blank');
+  } else if (action === 'pdf_preview') {
+    window.open(PDF_BASE_URL + suffix + '&inline=1', '_blank');
+  } else if (action === 'pdf_download') {
+    window.location.href = PDF_BASE_URL + suffix;
+  } else if (action === 'docx') {
+    window.location.href = DOCX_BASE_URL + suffix;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (currentPaper) {
+    hydrateHeaderInputs();
+    renderQuestionsEditor();
+    renderLivePreview();
+  }
+});
+</script>
+{% endblock %}

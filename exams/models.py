@@ -227,3 +227,75 @@ class ExamDateSheet(models.Model):
     def __str__(self):
         date_str = self.exam_date.strftime("%d %b %Y (%a)") if self.exam_date else "TBA"
         return f"{self.exam.name} | {self.class_level.name} - {self.subject.short_name}: {date_str}"
+
+
+class JuniorExamPaper(models.Model):
+    """
+    Editable single-page printable examination worksheet for KG & Nursery (and future junior classes).
+    Stores structured question blocks (text/blanks, alphabet/number grids, Urdu writing lines,
+    picture counting/addition with clipart or uploaded images, and custom image blocks) per Exam.
+    """
+    DIRECTION_CHOICES = [
+        ("ltr", "Left-to-Right (English / Math)"),
+        ("rtl", "Right-to-Left (Urdu)"),
+    ]
+
+    exam = models.ForeignKey(
+        Exam,
+        on_delete=models.CASCADE,
+        related_name="junior_papers",
+    )
+    class_code = models.CharField(
+        max_length=20,
+        default="KG",
+        db_index=True,
+        help_text="Short class key e.g. KG, NUR",
+    )
+    class_display = models.CharField(
+        max_length=50,
+        default="K-G",
+        help_text="Display name printed on paper e.g. K-G, Nursery",
+    )
+    paper_key = models.CharField(
+        max_length=50,
+        help_text="Unique paper key per exam & class e.g. math, english, urdu",
+    )
+    subject_name = models.CharField(max_length=100, help_text="e.g. Mathematics, English, Urdu")
+    direction = models.CharField(max_length=3, choices=DIRECTION_CHOICES, default="ltr")
+    school_header = models.CharField(max_length=255, blank=True, default="")
+    paper_subtitle = models.CharField(max_length=255, blank=True, default="")
+    time_allowed = models.CharField(max_length=60, default="1 Hour")
+    total_marks = models.PositiveIntegerField(default=100)
+    footer_text = models.CharField(max_length=120, blank=True, default="(GOOD LUCK)")
+    show_logo = models.BooleanField(default=True)
+    questions_json = models.JSONField(default=list, blank=True)
+    order = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("exam", "class_code", "paper_key")
+        ordering = ["order", "id"]
+        verbose_name = "KG & Nursery Exam Paper"
+        verbose_name_plural = "KG & Nursery Exam Papers"
+
+    def __str__(self):
+        return f"{self.exam.name} | {self.class_display} - {self.subject_name}"
+
+
+class JuniorPaperImage(models.Model):
+    """
+    Uploaded image library for KG & Nursery exam worksheets (counting pictures, diagrams, etc.).
+    Images uploaded from the computer are saved in media and reusable across any exam paper.
+    """
+    title = models.CharField(max_length=120, blank=True, default="")
+    image = models.ImageField(upload_to="junior_paper_images/")
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-uploaded_at"]
+        verbose_name = "Junior Exam Paper Image"
+        verbose_name_plural = "Junior Exam Paper Images"
+
+    def __str__(self):
+        return self.title or self.image.name
+

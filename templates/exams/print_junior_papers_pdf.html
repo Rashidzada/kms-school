@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Exam Papers PDF</title>
+  {% include 'exams/_junior_paper_renderer.html' %}
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      background: #ffffff;
+      margin: 0;
+      padding: 0;
+      color: #000000;
+    }
+    .paper-pdf-page {
+      width: 100%;
+      page-break-after: always;
+      break-after: page;
+    }
+    .paper-pdf-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .jpaper-page {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-height: 0 !important;
+      height: 281mm !important;
+      overflow: hidden !important;
+      padding: 5mm 7mm 4mm 7mm !important;
+      margin: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 6mm 7mm;
+    }
+  </style>
+</head>
+<body>
+  <div id="pdfRoot"></div>
+  <script>
+    const PDF_LOGO = "{{ logo_data_uri|escapejs }}";
+    const PDF_ENTRIES = {{ page_entries_json|safe }};
+    const PDF_CLIPART = {{ clipart_svg_map_json|safe }};
+
+    const root = document.getElementById('pdfRoot');
+    root.innerHTML = PDF_ENTRIES.map(function(entry) {
+      return '<div class="paper-pdf-page">' +
+        window.renderJuniorPaperHTML(entry.paper, PDF_LOGO, PDF_CLIPART, entry.student) +
+        '</div>';
+    }).join('');
+
+    root.querySelectorAll('.jpaper-page').forEach(function(pageEl) {
+      window.autoFitJuniorPaper(pageEl);
+    });
+  </script>
+</body>
+</html>

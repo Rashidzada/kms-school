@@ -1,0 +1,142 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Print KG &amp; Nursery Exam Papers</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+  {% include 'exams/_junior_paper_renderer.html' %}
+  <style>
+    body {
+      background: #e2e8f0;
+      margin: 0;
+      padding: 16px;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+    .print-toolbar {
+      max-width: 210mm;
+      margin: 0 auto 14px auto;
+    }
+    .paper-print-wrapper {
+      margin: 0 auto 20px auto;
+      max-width: 210mm;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.14);
+    }
+
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .paper-print-wrapper {
+        margin: 0 !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .paper-print-wrapper:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .jpaper-page {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 0 !important;
+        height: 281mm !important;
+        overflow: hidden !important;
+        padding: 6mm 8mm 4mm 8mm !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 6mm 7mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="print-toolbar no-print">
+  <div class="bg-white p-3 rounded shadow-sm border">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <span class="fw-bold text-dark me-2">
+          <i class="fas fa-file-signature text-primary me-1"></i> KG &amp; Nursery Exam Papers
+        </span>
+        {% if with_names %}
+          <span class="badge bg-success">
+            <i class="fas fa-users me-1"></i> Bulk With Names &amp; Roll # ({{ total_pages }} Page{{ total_pages|pluralize }})
+          </span>
+        {% else %}
+          <span class="badge bg-secondary">
+            <i class="fas fa-file me-1"></i> Blank Paper — Without Names ({{ total_pages }} Page{{ total_pages|pluralize }})
+          </span>
+        {% endif %}
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        {% if with_names %}
+        <a href="{% url 'print_junior_exam_papers' %}?{{ base_qs }}&with_names=0" class="btn btn-sm btn-outline-secondary fw-bold">
+          <i class="fas fa-file me-1"></i> Switch to Blank
+        </a>
+        {% else %}
+        <a href="{% url 'print_junior_exam_papers' %}?{{ base_qs }}&with_names=1" class="btn btn-sm btn-outline-success fw-bold">
+          <i class="fas fa-users me-1"></i> Fill Student Names &amp; Roll #
+        </a>
+        {% endif %}
+
+        <a href="{% url 'download_junior_exam_paper_pdf' %}?{{ base_qs }}&with_names={% if with_names %}1{% else %}0{% endif %}&inline=1"
+           target="_blank"
+           class="btn btn-sm btn-outline-danger fw-bold">
+          <i class="fas fa-eye me-1"></i> PDF Preview
+        </a>
+        <a href="{% url 'download_junior_exam_paper_pdf' %}?{{ base_qs }}&with_names={% if with_names %}1{% else %}0{% endif %}"
+           class="btn btn-sm btn-danger fw-bold">
+          <i class="fas fa-file-pdf me-1"></i> Download PDF
+        </a>
+        <a href="{% url 'download_junior_exam_paper_docx' %}?{{ base_qs }}&with_names={% if with_names %}1{% else %}0{% endif %}"
+           class="btn btn-sm btn-info text-dark fw-bold">
+          <i class="fas fa-file-word me-1"></i> Download Word (.docx)
+        </a>
+        <button onclick="window.print()" class="btn btn-sm btn-primary fw-bold px-3">
+          <i class="fas fa-print me-1"></i> Print Now
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printPapersContainer"></div>
+
+<script>
+const PRINT_LOGO_URL = "{{ logo_url|escapejs }}";
+const PRINT_ENTRIES = {{ page_entries_json|safe }};
+const PRINT_CLIPART = {{ clipart_svg_map_json|safe }};
+
+document.addEventListener('DOMContentLoaded', function() {
+  const container = document.getElementById('printPapersContainer');
+  container.innerHTML = PRINT_ENTRIES.map(function(entry) {
+    return '<div class="paper-print-wrapper">' +
+      window.renderJuniorPaperHTML(entry.paper, PRINT_LOGO_URL, PRINT_CLIPART, entry.student) +
+      '</div>';
+  }).join('');
+
+  function fitAll() {
+    container.querySelectorAll('.jpaper-page').forEach(function(pageEl) {
+      window.autoFitJuniorPaper(pageEl);
+    });
+  }
+  fitAll();
+  window.addEventListener('load', fitAll);
+});
+</script>
+</body>
+</html>

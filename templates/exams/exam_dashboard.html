@@ -468,5 +468,33 @@
       </div>
     </div>
   </div>
+
+  <!-- 10. KG & Nursery Editable Exam Papers (3 Papers Per Exam) -->
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-top border-info border-3">
+      <div class="card-body p-4 d-flex flex-column">
+        <div class="d-flex align-items-center mb-3">
+          <div class="bg-info-subtle text-info p-3 rounded-circle me-3">
+            <i class="fas fa-file-signature fa-2x"></i>
+          </div>
+          <div>
+            <h5 class="fw-bold mb-1 text-dark">KG &amp; Nursery Exam Papers</h5>
+            <span class="badge bg-info text-dark">3 Editable Papers + Images</span>
+          </div>
+        </div>
+        <p class="text-muted small flex-grow-1">
+          Edit and print single-page exam worksheets for <strong>Class K-G</strong> and <strong>Class Nursery</strong> (<strong>Mathematics</strong>, <strong>English</strong>, and <strong>Urdu</strong>) with School Logo, A–Z / 1–20 writing grids, and custom uploadable pictures.
+        </p>
+        <div class="d-flex gap-2 mt-3">
+          <a href="{% url 'junior_exam_papers' %}?class_code=KG" class="btn btn-info text-dark fw-bold flex-grow-1">
+            <i class="fas fa-edit me-1"></i> Class K-G
+          </a>
+          <a href="{% url 'junior_exam_papers' %}?class_code=NUR" class="btn btn-outline-info text-dark fw-bold flex-grow-1">
+            <i class="fas fa-edit me-1"></i> Nursery
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
